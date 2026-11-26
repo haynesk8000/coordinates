@@ -22,7 +22,7 @@ export function RelativeMotionModule() {
     explore: 'Compare shore and water-frame views while building the ground velocity from two visible vectors.',
     explain: 'Name the object and frame for every velocity, arrange a vector equation, then check its direction in both views.',
     quiz: 'Practice notation, vector addition, crossings, and frame invariants with immediate explanations.',
-    fun: 'Chain velocity vectors across frames and drill the subscript notation. Chase a high score or set your own difficulty.',
+    fun: 'Chain velocity vectors across frames and drill the subscript notation. Chase a high score.',
   };
   return <LearningModuleShell eyebrow="Moving reference frames" title="Relative Motion Navigator" intro={<>A velocity is incomplete until its reference frame is named. <strong>The same boat has different velocities relative to the water and shore.</strong></>} mode={mode} onModeChange={setMode} modeCopy={modeCopy} includeFunZone>
     {mode === 'explore' && <RelativeExplore inputs={inputs} onInputsChange={setInputs} progress={progress} onProgressChange={setProgress} />}

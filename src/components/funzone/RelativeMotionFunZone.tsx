@@ -3,7 +3,6 @@ import { Anchor, Waves } from 'lucide-react';
 import { relativeVelocityState, type Point2, type RelativeMotionInputs } from '../../physics/learningModules';
 import {
   difficultyForStats,
-  feedbackWithProgress,
   FunZoneHero,
   GameSelectorNav,
   GameShell,
@@ -21,8 +20,8 @@ type GameId = 'combine' | 'notation';
 const gameIds: GameId[] = ['combine', 'notation'];
 
 const games: Array<GameMeta<GameId>> = [
-  { id: 'combine', title: 'Current Navigator', tagline: 'Add the velocity vectors', skill: 'Vector addition', icon: Waves, color: 'blue' },
-  { id: 'notation', title: 'Frame Namer', tagline: 'Match the subscript notation', skill: 'Reference-frame notation', icon: Anchor, color: 'purple' },
+  { id: 'combine', title: 'Current Navigator', tagline: 'Add the velocity vectors', skill: 'Vector addition', icon: Waves, color: 'blue', showDifficulty: false },
+  { id: 'notation', title: 'Frame Namer', tagline: 'Match the subscript notation', skill: 'Reference-frame notation', icon: Anchor, color: 'purple', showDifficulty: false },
 ];
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
@@ -91,18 +90,16 @@ function CurrentNavigator({ stats, override, onResult }: ActivityProps) {
     if (feedback) return;
     const correct = sameVector(choice, challenge.answer);
     onResult(correct);
-    setFeedback(feedbackWithProgress(
+    setFeedback({
       correct,
-      correct
+      message: correct
         ? `v⃗BG = v⃗BW + v⃗WG = ${vectorLabel(challenge.answer)} m/s.`
         : `Add matching components: v⃗BG = v⃗BW + v⃗WG = ${vectorLabel(challenge.boatWater)} + ${vectorLabel(challenge.waterGround)} = ${vectorLabel(challenge.answer)} m/s.`,
-      stats,
-      override,
-    ));
+    });
   };
   const next = () => { setChallenge(makeCombineChallenge(level)); setFeedback(null); };
   return (
-    <GameShell icon={Waves} color="blue" skill="Vector addition" title="Current Navigator" headingId="combine-game-heading" instructions="Add the boat/water vector to the water/ground vector tip-to-tail to find the boat's velocity relative to the ground." stats={stats} difficulty={difficultyForStats(stats, override)} override={override}>
+    <GameShell icon={Waves} color="blue" skill="Vector addition" title="Current Navigator" headingId="combine-game-heading" instructions="Add the boat/water vector to the water/ground vector tip-to-tail to find the boat's velocity relative to the ground." stats={stats} difficulty={difficultyForStats(stats, override)} override={override} showDifficulty={false}>
       <div className="fun-prompt">
         v boat/water = <strong>{vectorLabel(challenge.boatWater)}</strong> m/s, v water/ground = <strong>{vectorLabel(challenge.waterGround)}</strong> m/s.
         <small>What is v boat/ground? • {choiceCount} choices</small>
@@ -136,7 +133,7 @@ function FrameNamer({ stats, override, onResult }: ActivityProps) {
     if (feedback) return;
     const correct = choice === question.answer;
     onResult(correct);
-    setFeedback(feedbackWithProgress(correct, correct ? question.explanation : `${question.explanation} Correct answer: ${question.answer}.`, stats, override));
+    setFeedback({ correct, message: correct ? question.explanation : `${question.explanation} Correct answer: ${question.answer}.` });
   };
   const next = () => {
     let nextIndex = randomInt(0, notationBank.length - 1);
@@ -145,7 +142,7 @@ function FrameNamer({ stats, override, onResult }: ActivityProps) {
     setFeedback(null);
   };
   return (
-    <GameShell icon={Anchor} color="purple" skill="Reference-frame notation" title="Frame Namer" headingId="notation-game-heading" instructions="Read each description of a relative velocity and choose its correct subscript notation." stats={stats} difficulty={difficultyForStats(stats, override)} override={override}>
+    <GameShell icon={Anchor} color="purple" skill="Reference-frame notation" title="Frame Namer" headingId="notation-game-heading" instructions="Read each description of a relative velocity and choose its correct subscript notation." stats={stats} difficulty={difficultyForStats(stats, override)} override={override} showDifficulty={false}>
       <div className="fun-prompt">{question.prompt}</div>
       <div className="fun-choice-stack">
         {choices.map((choice) => <button key={choice} type="button" disabled={Boolean(feedback)} onClick={() => answer(choice)}>{choice}</button>)}
@@ -157,7 +154,7 @@ function FrameNamer({ stats, override, onResult }: ActivityProps) {
 
 export function RelativeMotionFunZone() {
   const [activeGame, setActiveGame] = useState<GameId>('combine');
-  const [override, setOverride] = useState<DifficultyOverride>('auto');
+  const override: DifficultyOverride = 'auto';
   const { allStats, recordResult } = useFunZoneStats('physics-motion-lab-relative-motion-funzone-v1', gameIds);
   const totalCorrect = Object.values(allStats).reduce((total, stats) => total + stats.correct, 0);
   const totalAttempts = Object.values(allStats).reduce((total, stats) => total + stats.attempts, 0);
@@ -171,7 +168,8 @@ export function RelativeMotionFunZone() {
         totalAttempts={totalAttempts}
         description="Chain velocity vectors across frames and master the subscript notation that keeps them straight. Your scores are saved in this browser."
         override={override}
-        onOverrideChange={setOverride}
+        onOverrideChange={() => {}}
+        showDifficulty={false}
       />
       <GameSelectorNav games={games} activeGame={activeGame} onSelect={setActiveGame} allStats={allStats} />
       {activeGame === 'combine' && <CurrentNavigator {...activityProps('combine')} />}

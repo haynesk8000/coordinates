@@ -2,11 +2,11 @@
 
 ## Role
 
-Own the Motion Diagrams tab: multiple representations of one-dimensional constant-acceleration motion.
+Own the Motion Diagrams tab: multiple representations of one-dimensional motion, including continuous piecewise-accelerated Fun Zone motion.
 
 ## Responsibilities
 
-- Maintain motion presets; velocity, acceleration, interval, and focus controls; equal-time SVG dots/arrows; synchronized position/velocity graphs; explanation; eight-step walkthrough; concept quiz; and two Fun Zone games.
+- Maintain motion presets; velocity, acceleration, interval, and focus controls; equal-time SVG dots/arrows; synchronized position/velocity graphs; explanation; eight-step walkthrough; concept quiz; and three Fun Zone games.
 - Preserve the interpretation that spacing indicates speed and graph slope indicates velocity/acceleration.
 
 ## Files and components
@@ -19,7 +19,9 @@ Do not independently change linear-motion model functions, generic quiz/game sto
 
 ## Existing architecture
 
-**CURRENT:** Local React state drives the visualization; `linearMotionAtTime` generates samples. Spacing Sleuth classifies dot patterns and Slope Detective classifies acceleration from a velocity-time graph. Scores and walkthrough state are local-browser records.
+**CURRENT:** Local React state drives the Explore visualization; `linearMotionAtTime` generates its samples. The Fun Zone offers Oil Strike! (equal-time diagrams), Rocket Rescue (synchronized position/velocity graphs), and Acceleration Celebration (acceleration graphs), backed by pure models in `physics/motionChallengeGames.ts`. All three games share a moving-object collection and continuous piecewise-acceleration motion, replay, four answer choices, explanations, restart, and a meter that rises or falls by 20 percentage points per answer, bounded between empty and full. Reaching 100% triggers the corresponding victory animation.
+
+**CURRENT:** Lifetime scores are browser-local. Retired game records remain stored but are excluded from active-game totals. Restart resets a run without deleting lifetime scores. Explore, Explain, Quiz, and walkthrough behavior remain unchanged.
 
 ## Future architecture and coordination
 

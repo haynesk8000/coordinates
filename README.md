@@ -2,6 +2,8 @@
 
 Interactive Vite + React + TypeScript site for learning coordinate systems, projectile motion, motion diagrams, relative motion, and uniform circular motion. Every module provides interactive Explore activities, guided Explain content, and immediate-feedback Quiz practice. The Coordinate Systems module also includes a five-game adaptive Fun Zone.
 
+The Motion Diagrams Fun Zone includes **Oil Strike! — Match the Motion**, **Rocket Rescue — Match the Synchronized Graphs**, and **Acceleration Celebration — Power the Carnival**. Watch and replay moving objects, then choose the matching equal-time diagram, position/velocity graph pair, or acceleration graph. Correct answers add 20% to the game's meter; incorrect answers remove 20%, bounded between 0% and 100%. Fill the meter to trigger an oil gush, rocket launch, or carnival celebration. Restart begins a new run; lifetime scores stay saved in this browser. Records from retired games remain stored but do not count toward current Motion Diagrams totals.
+
 ## Run
 
 ```bash

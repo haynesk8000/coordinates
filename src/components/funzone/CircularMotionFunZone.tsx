@@ -3,16 +3,13 @@ import { CircleDot, Gauge } from 'lucide-react';
 import { formatPhysicsNumber } from '../../physics/learningModules';
 import {
   difficultyForStats,
-  feedbackWithProgress,
   FunZoneHero,
   GameSelectorNav,
   GameShell,
   FeedbackBanner,
   levelFromDifficulty,
-  randomInt,
   useFunZoneStats,
   type ActivityProps,
-  type DifficultyOverride,
   type Feedback,
   type GameMeta,
 } from './FunZoneShared';
@@ -21,8 +18,8 @@ type GameId = 'period' | 'radial';
 const gameIds: GameId[] = ['period', 'radial'];
 
 const games: Array<GameMeta<GameId>> = [
-  { id: 'period', title: 'Period Predictor', tagline: 'Time one full lap', skill: 'Period and angular speed', icon: CircleDot, color: 'gold' },
-  { id: 'radial', title: 'Radial Racer', tagline: 'Find the inward pull', skill: 'Radial acceleration', icon: Gauge, color: 'coral' },
+  { id: 'period', title: 'Period Predictor', tagline: 'Time one full lap', skill: 'Period and angular speed', icon: CircleDot, color: 'gold', showDifficulty: false },
+  { id: 'radial', title: 'Radial Racer', tagline: 'Find the inward pull', skill: 'Radial acceleration', icon: Gauge, color: 'coral', showDifficulty: false },
 ];
 
 const randomCircularInputs = (level: number) => ({
@@ -73,18 +70,16 @@ function PeriodPredictor({ stats, override, onResult }: ActivityProps) {
     if (feedback) return;
     const correct = choice === challenge.answer;
     onResult(correct);
-    setFeedback(feedbackWithProgress(
+    setFeedback({
       correct,
-      correct
+      message: correct
         ? `T = 2π/ω = ${formatPhysicsNumber(challenge.answer)} s.`
         : `Use T = 2π/ω, not the radius. One lap actually takes ${formatPhysicsNumber(challenge.answer)} s.`,
-      stats,
-      override,
-    ));
+    });
   };
   const next = () => { setChallenge(makePeriodChallenge(level)); setFeedback(null); };
   return (
-    <GameShell icon={CircleDot} color="gold" skill="Period and angular speed" title="Period Predictor" headingId="period-game-heading" instructions="Given the angular speed, work out how long one full lap takes." stats={stats} difficulty={difficultyForStats(stats, override)} override={override}>
+    <GameShell icon={CircleDot} color="gold" skill="Period and angular speed" title="Period Predictor" headingId="period-game-heading" instructions="Given the angular speed, work out how long one full lap takes." stats={stats} difficulty={difficultyForStats(stats, override)} override={override} showDifficulty={false}>
       <div className="fun-prompt">
         Angular speed ω = <strong>{challenge.angularSpeed} rad/s</strong>, radius r = <strong>{challenge.radius} m</strong>.
         <small>How long does one full revolution take? • {choiceCount} choices</small>
@@ -115,18 +110,16 @@ function RadialRacer({ stats, override, onResult }: ActivityProps) {
     if (feedback) return;
     const correct = choice === challenge.answer;
     onResult(correct);
-    setFeedback(feedbackWithProgress(
+    setFeedback({
       correct,
-      correct
+      message: correct
         ? `aᵣ = ω²r = ${formatPhysicsNumber(challenge.answer)} m/s², pointing toward the center.`
         : `Use aᵣ = ω²r, always toward the center. The actual value is ${formatPhysicsNumber(challenge.answer)} m/s².`,
-      stats,
-      override,
-    ));
+    });
   };
   const next = () => { setChallenge(makeRadialChallenge(level)); setFeedback(null); };
   return (
-    <GameShell icon={Gauge} color="coral" skill="Radial acceleration" title="Radial Racer" headingId="radial-game-heading" instructions="Given the radius and angular speed, calculate how hard the object is being pulled toward the center." stats={stats} difficulty={difficultyForStats(stats, override)} override={override}>
+    <GameShell icon={Gauge} color="coral" skill="Radial acceleration" title="Radial Racer" headingId="radial-game-heading" instructions="Given the radius and angular speed, calculate how hard the object is being pulled toward the center." stats={stats} difficulty={difficultyForStats(stats, override)} override={override} showDifficulty={false}>
       <div className="fun-prompt">
         Radius r = <strong>{challenge.radius} m</strong>, angular speed ω = <strong>{challenge.angularSpeed} rad/s</strong>.
         <small>What is the radial (centripetal) acceleration? • {choiceCount} choices</small>
@@ -144,7 +137,7 @@ function RadialRacer({ stats, override, onResult }: ActivityProps) {
 
 export function CircularMotionFunZone() {
   const [activeGame, setActiveGame] = useState<GameId>('period');
-  const [override, setOverride] = useState<DifficultyOverride>('auto');
+  const override = 'auto';
   const { allStats, recordResult } = useFunZoneStats('physics-motion-lab-uniform-circular-motion-funzone-v1', gameIds);
   const totalCorrect = Object.values(allStats).reduce((total, stats) => total + stats.correct, 0);
   const totalAttempts = Object.values(allStats).reduce((total, stats) => total + stats.attempts, 0);
@@ -158,7 +151,8 @@ export function CircularMotionFunZone() {
         totalAttempts={totalAttempts}
         description="Apply v = ωr, T = 2π/ω, and aᵣ = ω²r under time pressure. Your scores are saved in this browser."
         override={override}
-        onOverrideChange={setOverride}
+        onOverrideChange={() => {}}
+        showDifficulty={false}
       />
       <GameSelectorNav games={games} activeGame={activeGame} onSelect={setActiveGame} allStats={allStats} />
       {activeGame === 'period' && <PeriodPredictor {...activityProps('period')} />}

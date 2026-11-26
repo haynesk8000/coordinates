@@ -1,218 +1,203 @@
-import { useMemo, useState } from 'react';
-import { LineChart, Waypoints } from 'lucide-react';
-import { linearMotionAtTime, type LinearMotionInputs } from '../../physics/learningModules';
-import {
-  difficultyForStats,
-  feedbackWithProgress,
-  FunZoneHero,
-  GameSelectorNav,
-  GameShell,
-  FeedbackBanner,
-  levelFromDifficulty,
-  randomInt,
-  useFunZoneStats,
-  type ActivityProps,
-  type DifficultyOverride,
-  type Feedback,
-  type GameMeta,
-} from './FunZoneShared';
+import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Gauge, Play, RotateCcw, Rocket, Waypoints } from 'lucide-react';
+import { equalTimeSamples, generateChallenge, motionAtTime, sampleMotion, type MotionProfile } from '../../physics/motionChallengeGames';
+import { FunZoneHero, GameSelectorNav, GameShell, useFunZoneStats, type ActivityProps, type GameMeta } from './FunZoneShared';
 
-type GameId = 'spacing' | 'graph';
-const gameIds: GameId[] = ['spacing', 'graph'];
-
-const games: Array<GameMeta<GameId>> = [
-  { id: 'spacing', title: 'Spacing Sleuth', tagline: 'Classify the dot pattern', skill: 'Reading dot diagrams', icon: Waypoints, color: 'green' },
-  { id: 'graph', title: 'Slope Detective', tagline: 'Match the graph to the motion', skill: 'Reading graphs', icon: LineChart, color: 'purple' },
+type GameId = 'oil-strike' | 'rocket-rescue' | 'acceleration-celebration';
+const gameIds: GameId[] = ['oil-strike', 'rocket-rescue', 'acceleration-celebration'];
+const games: GameMeta<GameId>[] = [
+  { id: 'oil-strike', title: 'Oil Strike! — Match the Motion', tagline: 'Match equal-time dots', skill: 'Motion diagrams', icon: Waypoints, color: 'gold', showDifficulty: false },
+  { id: 'rocket-rescue', title: 'Rocket Rescue — Match the Synchronized Graphs', tagline: 'Connect position and velocity', skill: 'Synchronized graphs', icon: Rocket, color: 'purple', showDifficulty: false },
+  { id: 'acceleration-celebration', title: 'Acceleration Celebration — Power the Carnival', tagline: 'Read acceleration over time', skill: 'Acceleration graphs', icon: Gauge, color: 'green', showDifficulty: false },
 ];
+const number = (value: number) => Number(value.toFixed(2)).toString();
 
-const randomSign = () => (Math.random() < 0.5 ? -1 : 1);
-
-const scenarios = ['constant', 'speeding', 'slowing', 'reversing'] as const;
-type Scenario = (typeof scenarios)[number];
-const scenarioLabel: Record<Scenario, string> = {
-  constant: 'Constant velocity',
-  speeding: 'Speeding up',
-  slowing: 'Slowing down',
-  reversing: 'Reversing direction',
-};
-
-const scenarioGenerators: Record<Scenario, () => LinearMotionInputs> = {
-  constant: () => ({ initialPosition: 0, initialVelocity: randomSign() * (1 + Math.random() * 2.5), acceleration: 0 }),
-  speeding: () => {
-    const v = randomSign() * (0.4 + Math.random() * 1.2);
-    return { initialPosition: 0, initialVelocity: v, acceleration: Math.sign(v) * (0.5 + Math.random() * 1.1) };
-  },
-  slowing: () => {
-    const v = randomSign() * (2 + Math.random() * 2);
-    return { initialPosition: 0, initialVelocity: v, acceleration: -Math.sign(v) * (0.3 + Math.random() * 0.6) };
-  },
-  reversing: () => {
-    const v = randomSign() * (1 + Math.random() * 1.5);
-    return { initialPosition: 0, initialVelocity: v, acceleration: -Math.sign(v) * (1.3 + Math.random() * 1.2) };
-  },
-};
-
-const classify = (inputs: LinearMotionInputs, duration: number): Scenario => {
-  if (Math.abs(inputs.acceleration) < 0.05) return 'constant';
-  const finalVelocity = inputs.initialVelocity + inputs.acceleration * duration;
-  const reversed = inputs.initialVelocity !== 0 && Math.sign(finalVelocity) !== Math.sign(inputs.initialVelocity);
-  if (reversed) return 'reversing';
-  return inputs.initialVelocity * inputs.acceleration >= 0 ? 'speeding' : 'slowing';
-};
-
-type DotChallenge = { inputs: LinearMotionInputs; interval: number; dotCount: number; answer: Scenario };
-const makeDotChallenge = (level: number): DotChallenge => {
-  const interval = 0.7;
-  const dotCount = Math.min(9, 6 + Math.floor(level / 2));
-  const target = scenarios[randomInt(0, level >= 2 ? 3 : 2)];
-  let inputs = scenarioGenerators[target]();
-  for (let attempt = 0; attempt < 6 && classify(inputs, interval * (dotCount - 1)) !== target; attempt += 1) {
-    inputs = scenarioGenerators[target]();
-  }
-  return { inputs, interval, dotCount, answer: classify(inputs, interval * (dotCount - 1)) };
-};
-
-function DotDiagramPreview({ inputs, interval, dotCount }: { inputs: LinearMotionInputs; interval: number; dotCount: number }) {
-  const samples = useMemo(
-    () => Array.from({ length: dotCount }, (_, index) => ({ time: index * interval, ...linearMotionAtTime(inputs, index * interval) })),
-    [inputs, interval, dotCount],
-  );
-  const positions = samples.map((sample) => sample.position);
-  const minimum = Math.min(...positions);
-  const maximum = Math.max(...positions);
-  const span = Math.max(1, maximum - minimum);
-  const mapX = (position: number) => 30 + ((position - minimum) / span) * 340;
-  return (
-    <svg viewBox="0 0 400 140" role="img" aria-label="Equal-time motion diagram to classify" className="fun-mini-scene">
-      <defs><marker id="motion-dot-arrow" className="fun-arrow-marker" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" /></marker></defs>
-      <rect width="400" height="140" rx="14" className="fun-grid-bg" />
-      <line x1="20" y1="80" x2="380" y2="80" className="fun-grid-axis" />
-      {samples.map((sample, index) => {
-        const x = mapX(sample.position);
-        const arrowLength = Math.max(-30, Math.min(30, sample.velocity * 8));
-        return (
-          <g key={sample.time}>
-            <circle cx={x} cy="80" r="6" className="fun-point" />
-            <line x1={x} y1="52" x2={x + arrowLength} y2="52" className="fun-arc-vector" markerEnd="url(#motion-dot-arrow)" />
-          </g>
-        );
-      })}
+const MotionReplay = memo(function MotionReplay({ motion, object, replay, active }: { motion: MotionProfile; object: { name: string; emoji: string }; replay: number; active: boolean }) {
+  const [time, setTime] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    let frame = 0;
+    let start: number | undefined;
+    setTime(0);
+    const animate = (now: number) => {
+      start ??= now;
+      const next = Math.min(motion.duration, (now - start) / 1000);
+      setTime(next);
+      if (next < motion.duration) frame = requestAnimationFrame(animate);
+    };
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
+  }, [motion, replay, active]);
+  const [minimum, maximum] = useMemo(() => {
+    const positions = sampleMotion(motion).map((sample) => sample.position);
+    return [Math.min(0, ...positions), Math.max(1, ...positions)];
+  }, [motion]);
+  const state = motionAtTime(motion, time);
+  const x = 65 + (state.position - minimum) / (maximum - minimum) * 590;
+  return <figure className="mc-replay">
+    <svg viewBox="0 0 720 155" role="img" aria-label={`${object.name} moving horizontally; rightward is positive`}>
+      <rect width="720" height="155" rx="12" fill="#eef8ff" />
+      <path d="M35 101H685" stroke="#849daf" strokeWidth="4" />
+      <text x="25" y="27">Watch the {object.name.toLowerCase()}</text><text x="695" y="27" textAnchor="end">t = {number(time)} / {motion.duration} s</text>
+      <text x={x} y="88" textAnchor="middle" fontSize="45" aria-hidden="true">{object.emoji}</text>
+      {[minimum, 0, maximum].filter((value, index, values) => values.indexOf(value) === index).map((position) => {
+        const tickX = 65 + (position - minimum) / (maximum - minimum) * 590;
+        return <g key={position}><line x1={tickX} x2={tickX} y1="98" y2="107" stroke="#496477" /><text x={tickX} y="125" textAnchor="middle">{number(position)} m</text></g>;
+      })}<text x="685" y="148" textAnchor="end">Rightward is positive (+)</text>
     </svg>
-  );
-}
+    <figcaption><strong>{object.name} · {number(time)} / {motion.duration} s.</strong> Rightward is positive (+). Replay as often as you like before choosing.</figcaption>
+  </figure>;
+});
 
-function SpacingSleuth({ stats, override, onResult }: ActivityProps) {
-  const level = levelFromDifficulty(difficultyForStats(stats, override));
-  const [challenge, setChallenge] = useState(() => makeDotChallenge(level));
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const options = level >= 2 ? scenarios : scenarios.slice(0, 3);
-  const answer = (choice: Scenario) => {
-    if (feedback) return;
-    const correct = choice === challenge.answer;
-    onResult(correct);
-    setFeedback(feedbackWithProgress(
-      correct,
-      correct
-        ? `Exactly: the dots show ${scenarioLabel[challenge.answer].toLowerCase()}.`
-        : `Compare equal-time spacing and arrow length. This diagram shows ${scenarioLabel[challenge.answer].toLowerCase()}.`,
-      stats,
-      override,
-    ));
-  };
-  const next = () => { setChallenge(makeDotChallenge(level)); setFeedback(null); };
-  return (
-    <GameShell icon={Waypoints} color="green" skill="Reading dot diagrams" title="Spacing Sleuth" headingId="spacing-game-heading" instructions="Dots are recorded at equal time intervals. Read the spacing and arrows, then classify the motion." stats={stats} difficulty={difficultyForStats(stats, override)} override={override}>
-      <div className="fun-prompt">What kind of motion do these dots show? <small>Equal-time dots • arrows show instantaneous velocity</small></div>
-      <div className="fun-play-grid">
-        <DotDiagramPreview inputs={challenge.inputs} interval={challenge.interval} dotCount={challenge.dotCount} />
-        <div className="fun-choice-stack">
-          {options.map((option) => <button key={option} type="button" disabled={Boolean(feedback)} onClick={() => answer(option)}>{scenarioLabel[option]}</button>)}
-        </div>
-      </div>
-      {feedback && <FeedbackBanner feedback={feedback} onNext={next} />}
-    </GameShell>
-  );
-}
+const DotChoice = memo(function DotChoice({ motion, extent }: { motion: MotionProfile; extent: [number, number] }) {
+  const samples = equalTimeSamples(motion);
+  const marker = `mc-dot-${useId().replace(/:/g, '')}`;
+  const x = (position: number) => 62 + (position - extent[0]) / (extent[1] - extent[0]) * 270;
+  return <svg viewBox="0 0 360 248" role="img" aria-label="Equal-time motion diagram; numbered rows show time order">
+    <defs><marker id={marker} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#176584" /></marker></defs>
+    <text x="10" y="17">Time order ↓ · horizontal position →</text>
+    {samples.map((sample, index) => {
+      const y = 35 + index * 21;
+      const arrow = Math.abs(sample.velocity) < .01 ? 0 : Math.sign(sample.velocity) * Math.min(22, 6 + Math.abs(sample.velocity) * 2);
+      return <g key={index}><text x="8" y={y + 4}>{index}</text><line x1="52" x2="338" y1={y} y2={y} stroke="#e2eaf0" /><circle cx={x(sample.position)} cy={y} r="4" fill="#176584" />{arrow !== 0 && <line x1={x(sample.position)} x2={x(sample.position) + arrow} y1={y} y2={y} stroke="#176584" strokeWidth="2" markerEnd={`url(#${marker})`} />}</g>;
+    })}
+    <line x1="62" x2="332" y1="225" y2="225" stroke="#496477" />
+    {[extent[0], 0, extent[1]].filter((value, index, values) => values.indexOf(value) === index).map((value) => <text key={value} x={x(value)} y="242" textAnchor="middle">{number(value)} m</text>)}
+  </svg>;
+});
 
-const slopeAnswers = ['Positive constant acceleration', 'Zero acceleration', 'Negative constant acceleration'] as const;
-type SlopeAnswer = (typeof slopeAnswers)[number];
-type GraphChallenge = { acceleration: number; initialVelocity: number; answer: SlopeAnswer };
-const makeGraphChallenge = (level: number): GraphChallenge => {
-  const roll = Math.random();
-  const magnitude = 0.6 + Math.random() * (1 + level * 0.3);
-  const acceleration = roll < 0.34 ? 0 : roll < 0.67 ? magnitude : -magnitude;
-  const answer: SlopeAnswer = acceleration === 0 ? 'Zero acceleration' : acceleration > 0 ? 'Positive constant acceleration' : 'Negative constant acceleration';
-  return { acceleration, initialVelocity: (Math.random() - 0.5) * 4, answer };
-};
+type GraphKey = 'position' | 'velocity' | 'acceleration';
+const GraphChoice = memo(function GraphChoice({ motion, acceleration, ranges }: { motion: MotionProfile; acceleration: boolean; ranges: Record<GraphKey, [number, number]> }) {
+  const keys: GraphKey[] = acceleration ? ['acceleration'] : ['position', 'velocity'];
+  return <svg viewBox={`0 0 360 ${acceleration ? 180 : 355}`} role="img" aria-label={acceleration ? 'Acceleration versus time graph' : 'Position versus time on top; velocity versus time below'}>
+    {keys.map((key, index) => {
+      const top = 30 + index * 165;
+      const [minimum, maximum] = ranges[key];
+      const x = (time: number) => 63 + time / motion.duration * 270;
+      const y = (value: number) => top + 90 - (value - minimum) / (maximum - minimum) * 90;
+      let path: string;
+      if (key === 'acceleration') {
+        let time = 0;
+        path = motion.stages.map((stage, i) => {
+          const part = `${i === 0 ? 'M' : 'L'} ${x(time)} ${y(stage.acceleration)} L ${x(time + stage.duration)} ${y(stage.acceleration)}`;
+          time += stage.duration;
+          return part;
+        }).join(' ');
+      } else path = sampleMotion(motion).map((sample, i) => `${i ? 'L' : 'M'} ${x(sample.time)} ${y(sample[key])}`).join(' ');
+      const name = key === 'position' ? 'x(t) · position (m)' : key === 'velocity' ? 'v(t) · velocity (m/s)' : 'a(t) · acceleration (m/s²)';
+      return <g key={key}>
+        <text x="63" y={top - 12}>{name}</text>
+        <path d={`M63 ${top} V${top + 90} H333`} fill="none" stroke="#7890a3" />
+        <line x1="63" x2="333" y1={y(0)} y2={y(0)} stroke="#496477" strokeDasharray="4 3" />
+        {[minimum, 0, maximum].filter((v, i, values) => values.indexOf(v) === i && (v === 0 || Math.abs(y(v) - y(0)) >= 16)).map((value) => <text key={value} x="55" y={y(value) + 4} textAnchor="end">{number(value)}</text>)}
+        <path d={path} fill="none" stroke={key === 'position' ? '#1c7891' : key === 'velocity' ? '#7847a5' : '#b44f24'} strokeWidth="3" />
+        <text x="63" y={top + 108} textAnchor="middle">0</text><text x="333" y={top + 108} textAnchor="middle">{motion.duration}</text><text x="198" y={top + 126} textAnchor="middle">Time (s)</text>
+      </g>;
+    })}
+  </svg>;
+});
 
-function VelocityGraphPreview({ initialVelocity, acceleration }: { initialVelocity: number; acceleration: number }) {
-  const samples = useMemo(() => Array.from({ length: 9 }, (_, index) => initialVelocity + acceleration * index * 0.6), [initialVelocity, acceleration]);
-  const minimum = Math.min(...samples, 0);
-  const maximum = Math.max(...samples, 0.5);
-  const span = Math.max(1, maximum - minimum);
-  const mapY = (value: number) => 130 - ((value - minimum) / span) * 100;
-  const path = samples.map((value, index) => `${index === 0 ? 'M' : 'L'} ${30 + index * 42} ${mapY(value)}`).join(' ');
-  return (
-    <svg viewBox="0 0 400 150" role="img" aria-label="Velocity versus time graph to classify" className="fun-mini-scene">
-      <rect width="400" height="150" rx="14" className="fun-grid-bg" />
-      <text x="16" y="20" className="fun-grid-number">v(t)</text>
-      <line x1="26" y1={mapY(0)} x2="380" y2={mapY(0)} className="fun-grid-axis" />
-      <path d={path} className="fun-arc-vector" fill="none" />
+const ProgressScene = memo(function ProgressScene({ game, fill }: { game: GameId; fill: number }) {
+  const won = fill === 100;
+  const label = game === 'oil-strike' ? 'Oil pipe fill' : game === 'rocket-rescue' ? 'Rocket fuel' : 'Carnival power';
+  const clip = `mc-meter-${useId().replace(/:/g, '')}`;
+  return <div className={`mc-progress-scene ${won ? 'mc-won' : ''}`}>
+    <svg viewBox="0 0 280 235" role="img" aria-label={`${label}: ${fill}%${won ? ', victory animation' : ''}`}>
+      <defs><clipPath id={clip}><rect x="129" y="40" width="22" height="161" rx="3" /></clipPath></defs>
+      {game === 'oil-strike' ? <>
+        <path d="M61 205L116 24H164L219 205M76 155H204M90 112H190M102 70H178M76 155L190 112M90 112L178 70M76 155L216 205M204 155L64 205" fill="none" stroke="#775841" strokeWidth="7" />
+        <rect x="125" y="36" width="30" height="169" rx="4" fill="#fff" stroke="#3b4d5b" strokeWidth="4" />
+        <rect x="129" y={201 - fill * 1.61} width="22" height={fill * 1.61} fill="#343441" clipPath={`url(#${clip})`} className="mc-liquid" />
+        <path d="M22 207H258" stroke="#775841" strokeWidth="6" />
+        {won && <g className="mc-oil-gush"><path d="M140 38Q100 -10 81 24M140 38Q183 -10 204 22M140 38V4" fill="none" stroke="#343441" strokeWidth="9" strokeLinecap="round" /><circle cx="73" cy="40" r="5" /><circle cx="212" cy="40" r="6" /></g>}
+      </> : game === 'rocket-rescue' ? <g className="mc-rocket">
+        <path d="M102 175L78 199V145L102 112M178 175L202 199V145L178 112" fill="#d6544e" />
+        <path d="M102 181V78Q102 35 140 14Q178 35 178 78V181Z" fill="#edf1f8" stroke="#3e5576" strokeWidth="4" />
+        <rect x="125" y="36" width="30" height="169" rx="4" fill="#fff" stroke="#3e5576" strokeWidth="4" />
+        <rect x="129" y={201 - fill * 1.61} width="22" height={fill * 1.61} fill="#8f5fc0" clipPath={`url(#${clip})`} className="mc-liquid" />
+        {won && <path className="mc-flame" d="M118 207L140 234L162 207" fill="#ffb43e" />}
+      </g> : <>
+        <path d="M147 119L102 218H192ZM51 163H85L113 152" fill="none" stroke="#73879c" strokeWidth="5" />
+        <g className="mc-wheel">
+          <circle cx="147" cy="108" r="74" fill="#f1f7ff" stroke="#78509a" strokeWidth="5" />
+          {Array.from({ length: 8 }, (_, i) => { const angle = i * Math.PI / 4; const x = 147 + Math.cos(angle) * 74; const y = 108 + Math.sin(angle) * 74; return <g key={i}><line x1="147" y1="108" x2={x} y2={y} stroke="#9e7bb5" strokeWidth="2" /><circle cx={x} cy={y} r="9" fill={['#ef725c', '#e7bb38', '#52b29a', '#6d90d3'][i % 4]} className="mc-wheel-light" /></g>; })}
+          <circle cx="147" cy="108" r="8" fill="#78509a" />
+        </g>
+        <rect x="21" y="73" width="28" height="130" rx="4" fill="#fff" stroke="#42677d" strokeWidth="3" /><rect x="25" y={199 - fill * 1.22} width="20" height={fill * 1.22} fill="#39a889" className="mc-liquid" />
+        {won && <g className="mc-fireworks" strokeWidth="3">{[0, 1, 2].map((n) => <g key={n} transform={`translate(${45 + n * 92} ${24 + n % 2 * 15})`} stroke={['#d44d74', '#f4b52d', '#277fbb'][n]}><path d="M-14 0H-5M5 0H14M0 -14V-5M0 5V14M-10 -10L-4 -4M4 4L10 10M-10 10L-4 4M4 -4L10 -10" /></g>)}</g>}
+      </>}
     </svg>
-  );
-}
+    <label>{label}: <strong>{fill}%</strong><progress max="100" value={fill} aria-label={label} /></label>
+    <p>Correct +20% · Incorrect −20%<br />Five net correct answers fill the meter.</p>
+  </div>;
+});
 
-function SlopeDetective({ stats, override, onResult }: ActivityProps) {
-  const level = levelFromDifficulty(difficultyForStats(stats, override));
-  const [challenge, setChallenge] = useState(() => makeGraphChallenge(level));
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const answer = (choice: SlopeAnswer) => {
-    if (feedback) return;
-    const correct = choice === challenge.answer;
-    onResult(correct);
-    setFeedback(feedbackWithProgress(
-      correct,
-      correct ? 'Right: the slope of a velocity-time graph is acceleration.' : `The line's slope gives acceleration. This graph shows ${challenge.answer.toLowerCase()}.`,
-      stats,
-      override,
-    ));
+function MotionGame({ game, active, ...props }: ActivityProps & { game: GameId; active: boolean }) {
+  const meta = games.find((entry) => entry.id === game)!;
+  const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1_000_000));
+  const [round, setRound] = useState(0);
+  const [challenge, setChallenge] = useState(() => generateChallenge(0, seed));
+  const [selection, setSelection] = useState<number | null>(null);
+  const [result, setResult] = useState<boolean | null>(null);
+  const [fill, setFill] = useState(0);
+  const [replay, setReplay] = useState(0);
+  const submitted = useRef(false);
+  const won = fill === 100;
+  const ranges = useMemo(() => {
+    const allSamples = challenge.options.flatMap((motion) => sampleMotion(motion));
+    return Object.fromEntries((['position', 'velocity', 'acceleration'] as const).map((key) => {
+      const values = allSamples.map((sample) => sample[key]);
+      return [key, [Math.floor(Math.min(-1, ...values)), Math.ceil(Math.max(1, ...values))]];
+    })) as Record<GraphKey, [number, number]>;
+  }, [challenge]);
+  const submit = () => {
+    if (selection === null || submitted.current || won) return;
+    submitted.current = true;
+    const correct = selection === challenge.correctIndex;
+    setResult(correct);
+    setFill((current) => Math.max(0, Math.min(100, current + (correct ? 20 : -20))));
+    props.onResult(correct);
   };
-  const next = () => { setChallenge(makeGraphChallenge(level)); setFeedback(null); };
-  return (
-    <GameShell icon={LineChart} color="purple" skill="Reading graphs" title="Slope Detective" headingId="graph-game-heading" instructions="A velocity-time graph is shown. Read its slope to identify the acceleration." stats={stats} difficulty={difficultyForStats(stats, override)} override={override}>
-      <div className="fun-prompt">What does the slope of this v(t) graph tell you about acceleration?</div>
-      <div className="fun-play-grid">
-        <VelocityGraphPreview initialVelocity={challenge.initialVelocity} acceleration={challenge.acceleration} />
-        <div className="fun-choice-stack">
-          {slopeAnswers.map((option) => <button key={option} type="button" disabled={Boolean(feedback)} onClick={() => answer(option)}>{option}</button>)}
-        </div>
-      </div>
-      {feedback && <FeedbackBanner feedback={feedback} onNext={next} />}
-    </GameShell>
-  );
+  const next = () => {
+    const nextRound = round + 1;
+    setRound(nextRound);
+    setChallenge(generateChallenge(nextRound, seed));
+    setSelection(null); setResult(null); submitted.current = false;
+  };
+  const restart = () => {
+    const nextSeed = seed + 1;
+    setSeed(nextSeed); setFill(0); setRound(0); setChallenge(generateChallenge(0, nextSeed));
+    setSelection(null); setResult(null); setReplay((current) => current + 1); submitted.current = false;
+  };
+  const instructions = game === 'oil-strike'
+    ? 'Watch the moving object, then choose its equal-time motion diagram. Rows step downward in time; compare horizontal dot positions and direction arrows.'
+    : game === 'rocket-rescue'
+      ? 'Watch the moving object, then choose the matching graph pair: position x(t) above velocity v(t). Their time axes align. Position slope gives velocity.'
+      : 'Watch the moving object, then choose its acceleration a(t) graph. Positive means acceleration to the right; negative means acceleration to the left, even when the object speeds up going left.';
+  return <GameShell {...props} title={meta.title} headingId={`${game}-heading`} instructions={instructions} icon={meta.icon} color={meta.color} skill={meta.skill} difficulty={0} showDifficulty={false}>
+    <div className="mc-stage"><div><MotionReplay motion={challenge.motion} object={challenge.object} replay={replay} active={active} /><div className="mc-controls"><button type="button" onClick={() => setReplay((current) => current + 1)}><Play size={17} aria-hidden="true" /> Replay motion</button><button type="button" onClick={restart}><RotateCcw size={17} aria-hidden="true" /> Restart game</button><span>Question {round + 1}</span></div></div><ProgressScene game={game} fill={fill} /></div>
+    {won && <div className="mc-victory" role="status"><strong>Victory!</strong> {game === 'oil-strike' ? 'You struck oil! The full pipe is gushing.' : game === 'rocket-rescue' ? 'Fuel is full — rescue rocket launching!' : 'Full power! The carnival is celebrating with lights and fireworks.'} Restart to play again.</div>}
+    <p className="fun-prompt">{game === 'oil-strike' ? 'Which equal-time motion diagram matches?' : game === 'rocket-rescue' ? 'Which synchronized graph pair matches?' : 'Which acceleration–time graph matches?'} Rightward is positive.</p>
+    {game === 'oil-strike' && <p>Dots are {number(challenge.motion.duration / 8)} s apart. Numbers 0–8 show chronological order; arrows show velocity. Every choice uses the same position scale.</p>}
+    <div className="mc-choices" role="group" aria-label="Answer choices">
+      {challenge.options.map((motion, index) => <button key={`${round}-${index}`} type="button" aria-label={`Answer ${String.fromCharCode(65 + index)}`} aria-pressed={selection === index} disabled={result !== null || won} className={`${selection === index ? 'selected' : ''} ${result !== null && index === challenge.correctIndex ? 'mc-correct' : ''}`} onClick={() => setSelection(index)}>
+        <strong>Answer {String.fromCharCode(65 + index)}{result !== null && index === challenge.correctIndex ? ' · Correct answer' : ''}</strong>
+        {game === 'oil-strike' ? <DotChoice motion={motion} extent={ranges.position} /> : <GraphChoice motion={motion} acceleration={game === 'acceleration-celebration'} ranges={ranges} />}
+      </button>)}
+    </div>
+    <button className="mc-check" type="button" disabled={selection === null || result !== null || won} onClick={submit}>Check answer</button>
+    {result !== null && <div className={`fun-feedback ${result ? 'correct' : 'incorrect'}`} role="status"><div><strong>{result ? 'Correct!' : 'Not quite.'} Answer {String.fromCharCode(65 + challenge.correctIndex)} matches.</strong><p>{challenge.motion.explanation} {game === 'oil-strike' ? 'Wider horizontal dot spacing means greater speed; follow the numbered dots through direction changes.' : game === 'rocket-rescue' ? 'The slope of x(t) equals v(t); a negative v(t) means leftward motion.' : 'Acceleration is the slope of velocity. Negative acceleration slows rightward motion, then speeds up leftward motion after a reversal.'}</p></div>{!won && <button type="button" onClick={next}>Next question</button>}</div>}
+  </GameShell>;
 }
 
 export function MotionDiagramFunZone() {
-  const [activeGame, setActiveGame] = useState<GameId>('spacing');
-  const [override, setOverride] = useState<DifficultyOverride>('auto');
+  const [activeGame, setActiveGame] = useState<GameId>('oil-strike');
   const { allStats, recordResult } = useFunZoneStats('physics-motion-lab-motion-diagrams-funzone-v1', gameIds);
-  const totalCorrect = Object.values(allStats).reduce((total, stats) => total + stats.correct, 0);
-  const totalAttempts = Object.values(allStats).reduce((total, stats) => total + stats.attempts, 0);
-  const activityProps = (id: GameId): ActivityProps => ({ stats: allStats[id], override, onResult: (correct: boolean) => recordResult(id, correct) });
-
-  return (
-    <div className="fun-zone-layout">
-      <FunZoneHero
-        eyebrow="Dot Diagram Arcade • 2 games"
-        totalCorrect={totalCorrect}
-        totalAttempts={totalAttempts}
-        description="Classify motion from dot spacing and read acceleration straight off a graph's slope. Your scores are saved in this browser."
-        override={override}
-        onOverrideChange={setOverride}
-      />
-      <GameSelectorNav games={games} activeGame={activeGame} onSelect={setActiveGame} allStats={allStats} />
-      {activeGame === 'spacing' && <SpacingSleuth {...activityProps('spacing')} />}
-      {activeGame === 'graph' && <SlopeDetective {...activityProps('graph')} />}
-    </div>
-  );
+  const totalCorrect = gameIds.reduce((sum, id) => sum + allStats[id].correct, 0);
+  const totalAttempts = gameIds.reduce((sum, id) => sum + allStats[id].attempts, 0);
+  return <div className="fun-zone-layout motion-arcade motion-challenge-arcade">
+    <FunZoneHero eyebrow="Motion Arcade • 3 games" totalCorrect={totalCorrect} totalAttempts={totalAttempts} description="Match moving objects to diagrams and graphs. Fill the oil pipe, fuel a rescue rocket, and power a carnival. Your scores are saved in this browser." override="auto" onOverrideChange={() => {}} showDifficulty={false} />
+    <GameSelectorNav games={games} activeGame={activeGame} onSelect={setActiveGame} allStats={allStats} />
+    {gameIds.map((id) => <div key={id} hidden={id !== activeGame}><MotionGame game={id} active={id === activeGame} stats={allStats[id]} override="auto" onResult={(correct) => recordResult(id, correct)} /></div>)}
+  </div>;
 }

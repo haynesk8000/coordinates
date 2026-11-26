@@ -1,5 +1,5 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderAuthenticatedApp } from './renderAuthenticatedApp';
 
 const topics = () => within(screen.getByRole('tablist', { name: 'Physics topics' }));
@@ -14,7 +14,6 @@ describe('Fun Zone for every topic', () => {
   beforeEach(() => window.localStorage.clear());
 
   it.each([
-    ['Motion Diagrams', 'Spacing Sleuth', 'Slope Detective'],
     ['Relative Motion', 'Current Navigator', 'Frame Namer'],
     ['Uniform Circular Motion', 'Period Predictor', 'Radial Racer'],
   ])('gives %s a two-game arcade with score tracking', (topicName, firstGame, secondGame) => {
@@ -23,10 +22,22 @@ describe('Fun Zone for every topic', () => {
     const selector = screen.getByRole('navigation', { name: 'Fun Zone activities' });
     expect(within(selector).getAllByRole('button')).toHaveLength(2);
     expect(screen.getByRole('heading', { name: firstGame })).toBeVisible();
-    expect(screen.getByLabelText('Difficulty 0%')).toBeVisible();
+    expect(screen.queryByText(/Difficulty/i)).not.toBeInTheDocument();
 
     fireEvent.click(within(selector).getByRole('button', { name: new RegExp(secondGame) }));
     expect(screen.getByRole('heading', { name: secondGame })).toBeVisible();
+    expect(screen.queryByText(/Difficulty/i)).not.toBeInTheDocument();
+  });
+
+  it('replaces the Motion Diagrams arcade with three motion matching games', () => {
+    openTopicFunZone('Motion Diagrams');
+    const selector = screen.getByRole('navigation', { name: 'Fun Zone activities' });
+    expect(within(selector).getAllByRole('button')).toHaveLength(3);
+    expect(within(selector).queryByRole('button', { name: /Spacing Sleuth|Slope Detective/ })).not.toBeInTheDocument();
+    for (const name of ['Oil Strike! — Match the Motion', 'Rocket Rescue — Match the Synchronized Graphs', 'Acceleration Celebration — Power the Carnival']) {
+      fireEvent.click(within(selector).getByRole('button', { name: new RegExp(name) }));
+      expect(screen.getByRole('heading', { name })).toBeVisible();
+    }
   });
 
   it('keeps only Cannon Game in the Projectile Motion arcade', () => {
@@ -42,15 +53,19 @@ describe('Fun Zone for every topic', () => {
   });
 
   it('lets a Projectile Motion player fire the cannon and see landing feedback', async () => {
-    openTopicFunZone('Projectile Motion');
-    expect(screen.getByRole('heading', { name: 'Cannon Game' })).toBeVisible();
-    expect(screen.getByText(/Target distance:/)).toBeVisible();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Fire!' }));
-
-    await waitFor(() => expect(screen.getByRole('status')).toBeVisible(), { timeout: 3000 });
-    expect(screen.getByText(/Landing distance:/)).toBeVisible();
-    expect(screen.getByLabelText(/total points from 1 attempts/)).toBeInTheDocument();
+    vi.useFakeTimers();
+    try {
+      openTopicFunZone('Projectile Motion');
+      expect(screen.getByRole('heading', { name: 'Cannon Game' })).toBeVisible();
+      expect(screen.getByText(/Target distance:/)).toBeVisible();
+      fireEvent.click(screen.getByRole('button', { name: 'Fire!' }));
+      await act(async () => { await vi.advanceTimersByTimeAsync(1200); });
+      expect(screen.getByRole('status')).toBeVisible();
+      expect(screen.getByText(/Landing distance:/)).toBeVisible();
+      expect(screen.getByLabelText(/total points from 1 attempts/)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -65,5 +80,24 @@ describe('cross-topic progress dashboard', () => {
     expect(screen.getByRole('heading', { name: 'Coordinate Systems' })).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Projectile Motion' })).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Uniform Circular Motion' })).toBeVisible();
+  });
+
+  it('counts only current Motion Diagrams activities while retaining retired records', () => {
+    const key = 'physics-motion-lab-motion-diagrams-funzone-v1';
+    const saved = {
+      spacing: { correct: 20, attempts: 30, streak: 0 },
+      graph: { correct: 10, attempts: 15, streak: 0 },
+      missing: { correct: 2, attempts: 3, streak: 1 },
+      delivery: { correct: 1, attempts: 2, streak: 0 },
+      'oil-strike': { correct: 2, attempts: 3, streak: 1 },
+      'rocket-rescue': { correct: 1, attempts: 2, streak: 0 },
+    };
+    localStorage.setItem(key, JSON.stringify(saved));
+    renderAuthenticatedApp();
+    fireEvent.click(screen.getByRole('button', { name: 'My progress' }));
+    const card = document.querySelector('[data-topic="motion-diagrams"]')!;
+    expect(within(card as HTMLElement).getByText('3 pts (5 tries)')).toBeVisible();
+    expect(JSON.parse(localStorage.getItem(key)!).spacing).toEqual(saved.spacing);
+    expect(JSON.parse(localStorage.getItem(key)!).graph).toEqual(saved.graph);
   });
 });

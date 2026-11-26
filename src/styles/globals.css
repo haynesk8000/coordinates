@@ -2201,3 +2201,85 @@ textarea {
     flex-basis: 100%;
   }
 }
+
+/* Motion Diagram Arcade: fixed scales and keyboard-operable game controls. */
+.motion-arcade .fun-selector-icon { color: inherit; background: transparent; }
+.motion-arcade-trail { margin: 1rem 0; padding: .75rem; border: 1px solid var(--border, #d4dfeb); border-radius: 14px; background: #f5f9fd; }
+.motion-arcade-trail svg { display: block; width: 100%; overflow: visible; }
+.motion-arcade-trail text, .motion-graph-options text, .motion-repair-preview text { fill: #243b53; font-size: 12px; }
+.motion-arcade-trail figcaption { margin-top: .5rem; color: #486078; font-size: .85rem; }
+.motion-track { stroke: #8497ab; stroke-width: 1.2; }
+.motion-vector { stroke: #12678a; color: #12678a; stroke-width: 2.5; }
+.motion-trail-dot { fill: #12678a; }
+.motion-focus-dot { fill: #d56a00; stroke: #633400; stroke-width: 2; }
+.motion-missing { fill: #a54f00 !important; font-size: 25px !important; font-weight: 800; }
+.motion-beacon { stroke: #a36900; stroke-width: 2; stroke-dasharray: 5 4; }
+.motion-rover { fill: #ed8613; stroke: #713c00; stroke-width: 2; }
+.motion-game-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; margin: 1.1rem 0; }
+.motion-game-controls label { display: flex; flex-direction: column; gap: .4rem; font-weight: 650; min-width: 145px; flex: 1 1 145px; }
+.motion-game-controls input, .motion-game-controls select { width: 100%; min-height: 42px; padding: .5rem; border: 1px solid #8195aa; border-radius: 7px; background: white; color: #18364b; }
+.motion-game-controls input[type="range"] { padding: 0; }
+.motion-game-controls label > span, .motion-game-controls output { font-size: .85rem; color: #486078; }
+.motion-game-controls button, .motion-arcade .fun-activity > button, .motion-replay { min-height: 42px; padding: .6rem 1rem; border-radius: 8px; border: 1px solid #166a8a; background: #e6f4fc; color: #144e69; font-weight: 700; }
+.motion-arcade button:disabled { opacity: .6; cursor: default; }
+.motion-graph-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; margin: 1rem 0; }
+.motion-graph-options button { display: block; padding: .6rem; background: #f7fafc; border: 2px solid #bacbd9; border-radius: 10px; color: #243b53; }
+.motion-graph-options button.selected { border-color: #12678a; background: #e6f4fc; }
+.motion-graph-options button.revealed { outline: 3px solid #25834d; }
+.motion-graph-options svg { display: block; width: 100%; margin-top: .5rem; }
+.motion-graph-line { stroke: #6b3ba8; stroke-width: 2.5; fill: none; }
+.motion-data-table { overflow-x: auto; margin: 1rem 0; }
+.motion-data-table table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.motion-data-table caption { text-align: left; margin-bottom: .5rem; font-weight: 700; }
+.motion-data-table th, .motion-data-table td { padding: .45rem; border: 1px solid #c2d0dc; text-align: center; white-space: nowrap; }
+.motion-repair-preview { width: min(100%, 600px); display: block; background: #f5f9fd; border-radius: 10px; }
+.motion-replay { display: inline-flex; align-items: center; gap: .4rem; margin: .5rem 0; }
+@media (max-width: 650px) { .motion-graph-options { grid-template-columns: 1fr; } .motion-graph-options svg { max-width: 360px; margin-inline: auto; } }
+
+/* Missing Dot Mission keeps one physical scale while preserving readable gaps. */
+.missing-dot-trail .missing-dot-scroll { overflow-x: auto; padding-block: .25rem; }
+.missing-dot-trail .missing-dot-scroll:focus-visible { outline: 3px solid #12678a; outline-offset: 3px; border-radius: 5px; }
+.missing-dot-trail svg { width: 100%; height: auto; }
+.missing-dot-trail text { font-size: 14px; }
+.missing-dot-trail .missing-dot-placeholder { font-size: 30px !important; }
+.missing-dot-instructions { line-height: 1.6; }
+.missing-dot-completion { margin-top: 1rem; padding: 1rem; border: 2px solid #25834d; border-radius: 12px; background: #f0faf3; }
+.missing-dot-completion h3 { margin-top: 0; }
+.missing-dot-completion button { min-height: 42px; padding: .6rem 1rem; border: 1px solid #25834d; border-radius: 8px; color: #175334; background: white; font-weight: 700; }
+
+/* Motion Arcade: matching games, scoped to the Motion Diagrams Fun Zone. */
+.motion-challenge-arcade .mc-stage { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 1.25rem; align-items: center; margin-block: 1rem; }
+.motion-challenge-arcade .mc-replay { margin: 0; }
+.motion-challenge-arcade .mc-replay svg { width: 100%; display: block; }
+.motion-challenge-arcade .mc-replay text { font-size: 16px; fill: #26475b; }
+.motion-challenge-arcade .mc-replay text[font-size="45"] { font-size: 45px; }
+.motion-challenge-arcade .mc-replay figcaption { color: #4b6275; margin-block: .5rem; }
+.motion-challenge-arcade .mc-controls { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; }
+.motion-challenge-arcade .mc-controls button, .motion-challenge-arcade .mc-check { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; padding: .6rem .9rem; border: 1px solid #397491; border-radius: 8px; background: #eaf6fc; color: #174d68; font-weight: 700; }
+.motion-challenge-arcade .mc-progress-scene { text-align: center; padding: .6rem; border: 1px solid #cbdae6; border-radius: 12px; background: #f8fbfd; }
+.motion-challenge-arcade .mc-progress-scene svg { display: block; width: 100%; max-width: 240px; margin: auto; overflow: hidden; }
+.motion-challenge-arcade .mc-progress-scene label { display: block; font-weight: 700; color: #294b61; }
+.motion-challenge-arcade .mc-progress-scene progress { display: block; width: 100%; height: 14px; margin-top: .4rem; accent-color: #267d87; }
+.motion-challenge-arcade .mc-progress-scene p { font-size: .8rem; line-height: 1.5; margin-bottom: 0; color: #486078; }
+.motion-challenge-arcade .mc-liquid { transition: y .5s, height .5s; }
+.motion-challenge-arcade .mc-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-block: 1rem; }
+.motion-challenge-arcade .mc-choices button { min-width: 0; padding: .8rem; border: 2px solid #b6c9d9; border-radius: 12px; background: #fbfdff; color: #24485e; text-align: left; }
+.motion-challenge-arcade .mc-choices button.selected { border-color: #326fba; background: #edf5ff; box-shadow: 0 0 0 1px #326fba; }
+.motion-challenge-arcade .mc-choices button.mc-correct { border-color: #248352; background: #effaf3; opacity: 1; }
+.motion-challenge-arcade .mc-choices svg { width: 100%; height: auto; display: block; margin-top: .6rem; }
+.motion-challenge-arcade .mc-choices text { fill: #284a60; font-size: 13px; font-weight: 500; }
+.motion-challenge-arcade button:focus-visible { outline: 3px solid #c17012; outline-offset: 3px; }
+.motion-challenge-arcade .mc-victory { margin-block: 1rem; padding: 1rem; border: 2px solid #398d57; border-radius: 10px; background: #ebfaef; color: #205a35; }
+.motion-challenge-arcade .mc-won .mc-oil-gush { transform-origin: 140px 38px; animation: mc-gush .5s ease-in-out infinite alternate; }
+.motion-challenge-arcade .mc-won .mc-rocket { animation: mc-launch 2.8s ease-in infinite; }
+.motion-challenge-arcade .mc-won .mc-wheel { transform-origin: 147px 108px; animation: mc-spin 5s linear infinite; }
+.motion-challenge-arcade .mc-won .mc-wheel-light { animation: mc-lights .6s ease-in-out infinite alternate; }
+.motion-challenge-arcade .mc-won .mc-fireworks { animation: mc-spark 1.2s ease-out infinite; }
+@keyframes mc-gush { to { transform: scaleY(.75); } }
+@keyframes mc-launch { 0%, 15% { transform: translateY(0); } 75%, 100% { transform: translateY(-270px); } }
+@keyframes mc-spin { to { transform: rotate(360deg); } }
+@keyframes mc-lights { to { fill: #ffde59; filter: drop-shadow(0 0 5px #e8aa21); } }
+@keyframes mc-spark { from { opacity: .1; } 40% { opacity: 1; } to { opacity: .1; } }
+@media (max-width: 760px) { .motion-challenge-arcade .mc-stage { grid-template-columns: 1fr; } .motion-challenge-arcade .mc-progress-scene { max-width: 280px; width: 100%; margin-inline: auto; } }
+@media (max-width: 540px) { .motion-challenge-arcade .mc-choices { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .motion-challenge-arcade .mc-won .mc-oil-gush, .motion-challenge-arcade .mc-won .mc-rocket, .motion-challenge-arcade .mc-won .mc-wheel, .motion-challenge-arcade .mc-won .mc-wheel-light, .motion-challenge-arcade .mc-won .mc-fireworks { animation: none; } .motion-challenge-arcade .mc-liquid { transition: none; } }

@@ -23,7 +23,7 @@ export function MotionDiagramsModule() {
     explore: 'Build an equal-time dot diagram and connect its spacing, arrows, data, and graphs to one motion model.',
     explain: 'Read motion diagrams in a consistent order: confirm equal times, inspect spacing, identify direction, then compare velocity and acceleration.',
     quiz: 'Interpret dot patterns, vectors, graph slopes, and motion reversals with immediate skill-based feedback.',
-    fun: 'Classify dot diagrams and read acceleration off a graph slope. Chase a high score or set your own difficulty.',
+    fun: 'Match animated motion to equal-time diagrams, synchronized graphs, and acceleration graphs to power three celebrations.',
   };
   return <LearningModuleShell eyebrow="Multiple representations" title="Motion Diagram Studio" intro={<>One motion can be shown with dots, arrows, numbers, and graphs. <strong>Equal time intervals turn spacing into evidence about speed.</strong></>} mode={mode} onModeChange={setMode} modeCopy={modeCopy} includeFunZone>
     {mode === 'explore' && <MotionExplore inputs={inputs} onInputsChange={setInputs} interval={interval} onIntervalChange={setInterval} focusIndex={focusIndex} onFocusIndexChange={setFocusIndex} />}

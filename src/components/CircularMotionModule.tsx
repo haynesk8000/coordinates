@@ -22,7 +22,7 @@ export function CircularMotionModule() {
     explore: 'Change radius, angular speed, direction, and time while watching tangent velocity and inward acceleration stay geometrically connected.',
     explain: 'Relate radians, period, tangential speed, and radial acceleration, then connect the equations to the moving vectors.',
     quiz: 'Test vector directions, angular relationships, proportional reasoning, and the meaning of centripetal force.',
-    fun: 'Apply v = ωr, T = 2π/ω, and aᵣ = ω²r under time pressure. Chase a high score or set your own difficulty.',
+    fun: 'Apply v = ωr, T = 2π/ω, and aᵣ = ω²r under time pressure. Chase a high score.',
   };
   return <LearningModuleShell eyebrow="Curved motion" title="Uniform Circular Motion Lab" intro={<>Constant speed does not mean constant velocity. <strong>The velocity turns continuously, so acceleration points inward.</strong></>} mode={mode} onModeChange={setMode} modeCopy={modeCopy} includeFunZone>
     {mode === 'explore' && <CircularExplore inputs={inputs} onInputsChange={setInputs} time={time} onTimeChange={setTime} />}
