@@ -21,6 +21,8 @@ Do not independently change linear-motion model functions, generic quiz/game sto
 
 **CURRENT:** Local React state drives the Explore visualization; `linearMotionAtTime` generates its samples. The Fun Zone offers Oil Strike! (equal-time diagrams), Rocket Rescue (synchronized position/velocity graphs), and Acceleration Celebration (acceleration graphs), backed by pure models in `physics/motionChallengeGames.ts`. All three games share a moving-object collection and continuous piecewise-acceleration motion, replay, four answer choices, explanations, restart, and a meter that rises or falls by 20 percentage points per answer, bounded between empty and full. Reaching 100% triggers the corresponding victory animation. All four answer choices stay in one horizontal row across screen sizes; narrow layouts provide an enlarged view of the selected diagram or graph for reading its details.
 
+**CURRENT:** Replay objects use centered, directionally clear SVG artwork. Facing follows the sign of velocity and retains the most recent moving direction at rest, using the deterministic `motionFacingAtTime` helper; mirroring does not change the motion coordinates or artwork size.
+
 **CURRENT:** Lifetime scores are browser-local. Retired game records remain stored but are excluded from active-game totals. Restart resets a run without deleting lifetime scores. Explore, Explain, Quiz, and walkthrough behavior remain unchanged.
 
 ## Future architecture and coordination

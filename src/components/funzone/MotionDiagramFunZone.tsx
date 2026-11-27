@@ -1,6 +1,7 @@
 import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Gauge, Play, RotateCcw, Rocket, Waypoints } from 'lucide-react';
-import { equalTimeSamples, generateChallenge, motionAtTime, sampleMotion, type MotionProfile } from '../../physics/motionChallengeGames';
+import { equalTimeSamples, generateChallenge, motionAtTime, motionFacingAtTime, sampleMotion, type MotionProfile, type MovingObject } from '../../physics/motionChallengeGames';
+import { MovingMotionObject } from './MovingMotionObject';
 import { FunZoneHero, GameSelectorNav, GameShell, useFunZoneStats, type ActivityProps, type GameMeta } from './FunZoneShared';
 
 type GameId = 'oil-strike' | 'rocket-rescue' | 'acceleration-celebration';
@@ -12,7 +13,7 @@ const games: GameMeta<GameId>[] = [
 ];
 const number = (value: number) => Number(value.toFixed(2)).toString();
 
-const MotionReplay = memo(function MotionReplay({ motion, object, replay, active }: { motion: MotionProfile; object: { name: string; emoji: string }; replay: number; active: boolean }) {
+const MotionReplay = memo(function MotionReplay({ motion, object, replay, active }: { motion: MotionProfile; object: MovingObject; replay: number; active: boolean }) {
   const [time, setTime] = useState(0);
   useEffect(() => {
     if (!active) return;
@@ -33,13 +34,14 @@ const MotionReplay = memo(function MotionReplay({ motion, object, replay, active
     return [Math.min(0, ...positions), Math.max(1, ...positions)];
   }, [motion]);
   const state = motionAtTime(motion, time);
+  const facing = motionFacingAtTime(motion, time) === 1 ? 'right' : 'left';
   const x = 65 + (state.position - minimum) / (maximum - minimum) * 590;
   return <figure className="mc-replay">
-    <svg viewBox="0 0 720 155" role="img" aria-label={`${object.name} moving horizontally; rightward is positive`}>
+    <svg viewBox="0 0 720 155" role="img" aria-label={`${object.name} moving horizontally, facing ${facing}; rightward is positive`}>
       <rect width="720" height="155" rx="12" fill="#eef8ff" />
       <path d="M35 101H685" stroke="#849daf" strokeWidth="4" />
       <text x="25" y="27">Watch the {object.name.toLowerCase()}</text><text x="695" y="27" textAnchor="end">t = {number(time)} / {motion.duration} s</text>
-      <text x={x} y="88" textAnchor="middle" fontSize="45" aria-hidden="true">{object.emoji}</text>
+      <MovingMotionObject objectId={object.id} name={object.name} x={x} facing={facing} />
       {[minimum, 0, maximum].filter((value, index, values) => values.indexOf(value) === index).map((position) => {
         const tickX = 65 + (position - minimum) / (maximum - minimum) * 590;
         return <g key={position}><line x1={tickX} x2={tickX} y1="98" y2="107" stroke="#496477" /><text x={tickX} y="125" textAnchor="middle">{number(position)} m</text></g>;

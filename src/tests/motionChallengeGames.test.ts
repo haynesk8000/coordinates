@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MOVING_OBJECTS, MOTION_PROFILES, equalTimeSamples, generateChallenge, motionAtTime, sampleMotion,
+  MOVING_OBJECTS, MOTION_PROFILES, equalTimeSamples, generateChallenge, motionAtTime, motionFacingAtTime, sampleMotion, type MotionProfile,
 } from '../physics/motionChallengeGames';
 
 const signature = (profile: (typeof MOTION_PROFILES)[number]) =>
@@ -88,5 +88,55 @@ describe('motion matching challenge physics', () => {
     expect(states.some((state) => state.time > 0 && Math.abs(state.velocity) < 1e-8 && state.acceleration === 0)).toBe(true);
     expect(MOTION_PROFILES.some((profile) => profile.stages.length > 1)).toBe(true);
     expect(MOTION_PROFILES.some((profile) => profile.stages.every((stage) => stage.acceleration === 0))).toBe(true);
+  });
+});
+
+
+describe('motion replay facing direction', () => {
+  const profile = (id: string) => MOTION_PROFILES.find((motion) => motion.id === id)!;
+
+  it('follows velocity rather than acceleration and changes immediately after each reversal', () => {
+    const reversing = profile('reversing');
+    expect(motionFacingAtTime(reversing, 0)).toBe(1);
+    expect(motionFacingAtTime(reversing, 1.5)).toBe(1);
+    expect(motionFacingAtTime(reversing, 2)).toBe(1);
+    expect(motionFacingAtTime(reversing, 2 + 1e-8)).toBe(-1);
+    expect(motionFacingAtTime(reversing, 5)).toBe(-1);
+    const returning = profile('reverse-return');
+    expect(motionFacingAtTime(returning, 3.5)).toBe(-1);
+    expect(motionAtTime(returning, 3.5).acceleration).toBeGreaterThan(0);
+    expect(motionFacingAtTime(returning, 4.5)).toBe(-1);
+    expect(motionFacingAtTime(returning, 4.5 + 1e-8)).toBe(1);
+  });
+
+  it('retains the last direction through a stop, including a custom leftward stop', () => {
+    const stopping = profile('stopping');
+    for (const time of [2.9, 3, 4, 6, 100]) expect(motionFacingAtTime(stopping, time)).toBe(1);
+    const leftStop: MotionProfile = {
+      id: 'left-stop', label: 'Leftward stop', explanation: '', duration: 7, initialVelocity: 1,
+      stages: [{ duration: 3, acceleration: -1 }, { duration: 2, acceleration: 1 }, { duration: 2, acceleration: 0 }],
+    };
+    expect(motionFacingAtTime(leftStop, 0)).toBe(1);
+    expect(motionFacingAtTime(leftStop, 2)).toBe(-1);
+    expect(motionFacingAtTime(leftStop, 5)).toBe(-1);
+    expect(motionFacingAtTime(leftStop, 6)).toBe(-1);
+    expect(motionFacingAtTime(leftStop, 7)).toBe(-1);
+    const resumeRight: MotionProfile = {
+      ...leftStop, duration: 9, stages: [...leftStop.stages, { duration: 2, acceleration: 1 }],
+    };
+    expect(motionFacingAtTime(resumeRight, 7)).toBe(-1);
+    expect(motionFacingAtTime(resumeRight, 7 + 1e-8)).toBe(1);
+  });
+
+  it('is deterministic under repeated and out-of-order queries and resets at replay time zero', () => {
+    for (const motion of MOTION_PROFILES) {
+      const times = [6, 0, 4.5, 2, 5.99, 1.5, 0, 3, 4.5, 6];
+      const states = times.map((time) => ({ time, facing: motionFacingAtTime(motion, time) }));
+      for (const state of states.reverse()) expect(motionFacingAtTime(motion, state.time)).toBe(state.facing);
+      expect(motionFacingAtTime(motion, 0)).toBe(1);
+      for (const state of sampleMotion(motion)) {
+        if (state.velocity !== 0) expect(motionFacingAtTime(motion, state.time)).toBe(Math.sign(state.velocity));
+      }
+    }
   });
 });

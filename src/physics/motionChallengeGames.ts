@@ -103,6 +103,28 @@ export function motionAtTime(profile: MotionProfile, time: number): MotionState 
   return { time: boundedTime, position, velocity, acceleration: profile.stages.at(-1)?.acceleration ?? 0 };
 }
 
+/** Facing follows velocity; at rest, recover the last direction without frame history. */
+export function motionFacingAtTime(profile: MotionProfile, time: number): 1 | -1 {
+  const state = motionAtTime(profile, time);
+  if (state.velocity !== 0) return state.velocity > 0 ? 1 : -1;
+
+  let facing: 1 | -1 = profile.initialVelocity < 0 ? -1 : 1;
+  let velocity = profile.initialVelocity;
+  let remaining = state.time;
+  for (const stage of profile.stages) {
+    const elapsed = Math.min(stage.duration, remaining);
+    if (elapsed > 0) {
+      velocity += stage.acceleration * elapsed;
+      if (velocity !== 0) facing = velocity > 0 ? 1 : -1;
+      // Immediately before a zero-velocity endpoint, motion opposes acceleration.
+      else if (stage.acceleration !== 0) facing = stage.acceleration > 0 ? -1 : 1;
+    }
+    remaining -= elapsed;
+    if (remaining <= 1e-10) break;
+  }
+  return facing;
+}
+
 /** Dense samples explicitly include every stage boundary and every turnaround. */
 export function sampleMotion(profile: MotionProfile, step = 0.05): MotionState[] {
   if (!Number.isFinite(step) || step <= 0) throw new RangeError('Sample step must be positive and finite.');
