@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MathBlock } from '../MathBlock';
 import { Check, CheckCircle2, ChevronLeft, ChevronRight, Compass, X, XCircle } from 'lucide-react';
 
 export type ConceptStep = { type: 'concept'; title: string; body: string };
@@ -16,6 +17,8 @@ export type CheckStep = {
   title: string;
   prompt: string;
   choices: string[];
+  choiceMath?: Record<string, string>;
+  choiceLayout?: 'column';
   answer: string;
   explanation: string;
 };
@@ -136,7 +139,7 @@ export function TopicWalkthrough({ storageKey, label, steps, onOpenChange }: Pro
       </div>
 
       {open ? (
-        <section className="walkthrough-popup" role="dialog" aria-modal="false" aria-labelledby="topic-walkthrough-task-title">
+        <section className={`walkthrough-popup${step.type === 'check' && step.choiceMath ? ' walkthrough-equation-step' : ''}`} role="dialog" aria-modal="false" aria-labelledby="topic-walkthrough-task-title">
           <header className="walkthrough-popup-header">
             <div>
               <p className="eyebrow">{label} · Step {activeIndex + 1} of {steps.length}</p>
@@ -169,7 +172,7 @@ export function TopicWalkthrough({ storageKey, label, steps, onOpenChange }: Pro
             {step.type === 'check' && (
               <>
                 <p>{step.prompt}</p>
-                <div className="choice-grid">
+                <div className={`choice-grid${step.choiceLayout === 'column' ? ' walkthrough-choice-column' : ''}${step.choiceMath ? ' walkthrough-math-choices' : ''}`}>
                   {step.choices.map((choice) => {
                     const isWrong = wrongChoices.has(choice);
                     const isRevealedCorrect = Boolean(answeredCorrect[activeIndex]) && choice === step.answer;
@@ -177,11 +180,12 @@ export function TopicWalkthrough({ storageKey, label, steps, onOpenChange }: Pro
                       <button
                         key={choice}
                         type="button"
+                        aria-label={step.choiceMath?.[choice] ? choice : undefined}
                         disabled={isWrong || Boolean(answeredCorrect[activeIndex])}
                         className={isWrong ? 'choice-wrong' : isRevealedCorrect ? 'choice-correct' : ''}
                         onClick={() => answerCheck(choice)}
                       >
-                        {choice}
+                        {step.choiceMath?.[choice] ? <MathBlock expression={step.choiceMath[choice]} label={choice} /> : choice}
                       </button>
                     );
                   })}

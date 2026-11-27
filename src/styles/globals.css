@@ -2283,3 +2283,22 @@ textarea {
 @media (max-width: 760px) { .motion-challenge-arcade .mc-stage { grid-template-columns: 1fr; } .motion-challenge-arcade .mc-progress-scene { max-width: 280px; width: 100%; margin-inline: auto; } }
 @media (max-width: 540px) { .motion-challenge-arcade .mc-choices { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .motion-challenge-arcade .mc-won .mc-oil-gush, .motion-challenge-arcade .mc-won .mc-rocket, .motion-challenge-arcade .mc-won .mc-wheel, .motion-challenge-arcade .mc-won .mc-wheel-light, .motion-challenge-arcade .mc-won .mc-fireworks { animation: none; } .motion-challenge-arcade .mc-liquid { transition: none; } }
+
+/* Opt-in equation choices keep vector notation readable in walkthrough checks. */
+.walkthrough-popup.walkthrough-equation-step {
+  width: min(420px, calc(100vw - 2rem));
+}
+.walkthrough-popup .choice-grid.walkthrough-choice-column {
+  grid-template-columns: minmax(0, 1fr);
+  gap: .8rem;
+}
+.walkthrough-popup .walkthrough-math-choices button {
+  min-width: 0;
+  padding: .85rem .7rem;
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+.walkthrough-popup .walkthrough-math-choices .math-inline {
+  display: inline-block;
+  padding-block: .2rem;
+}

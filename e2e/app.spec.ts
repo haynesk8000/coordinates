@@ -49,7 +49,10 @@ test('new physics modules provide interactive simulations, explanations, and fee
 
   await topics.getByRole('tab', { name: 'Relative Motion' }).click();
   const relativeModule = page.getByRole('tabpanel', { name: 'Relative Motion' });
-  await expect(relativeModule.getByText('v⃗BG = v⃗BW + v⃗WG')).toBeVisible();
+  const frameEquation = relativeModule.getByLabel('Velocity of the boat relative to the ground equals velocity of the boat relative to the water plus velocity of the water relative to the ground');
+  await expect(frameEquation).toBeVisible();
+  await expect(frameEquation.locator('.katex')).toHaveCount(1);
+  await expect(frameEquation.locator('.katex-error')).toHaveCount(0);
   await relativeModule.getByLabel('Current speed').press('Home');
   await relativeModule.getByRole('button', { name: /Remove frame motion/ }).click();
   await expect(relativeModule.getByText('Discovery complete')).toBeVisible();

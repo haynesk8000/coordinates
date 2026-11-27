@@ -19,7 +19,7 @@ Do not alter relative-velocity calculations, generic shared UI, scores/progress,
 
 ## Existing architecture
 
-**CURRENT:** Local inputs drive `relativeVelocityState`, which produces boat/water, water/ground, and boat/ground vectors. The module persists quiz/game/walkthrough progress only in local browser storage.
+**CURRENT:** Local inputs drive `relativeVelocityState`, which produces boat/water, water/ground, and boat/ground vectors. The module persists quiz/game/walkthrough progress only in local browser storage. Walkthrough Step 6 renders its vector-equation choices through KaTeX in one vertical column, using opt-in `choiceMath` and `choiceLayout` metadata on the shared walkthrough check step; plain choice strings still determine answer validation.
 
 ## Future architecture and coordination
 

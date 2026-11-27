@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Anchor, Navigation, Waves } from 'lucide-react';
 import { formatPhysicsNumber, relativeVelocityState, type RelativeMotionInputs } from '../physics/learningModules';
 import { RelativeMotionFunZone } from './funzone/RelativeMotionFunZone';
+import { MathBlock } from './MathBlock';
 import { ConceptQuiz, ExplainView, LearningModuleShell, MetricGrid, RangeControl, type ConceptQuestion } from './LearningModuleShared';
 import type { Mode } from './ModeSwitcher';
 import { TopicWalkthrough, type WalkthroughStep } from './walkthroughs/TopicWalkthrough';
@@ -94,6 +95,13 @@ function RelativeExplore({ inputs, onInputsChange, progress, onProgressChange }:
       title: 'Check: The Frame Equation',
       prompt: "Which vector equation correctly relates the boat's velocity relative to the ground?",
       choices: ['v⃗B/G = v⃗B/W + v⃗W/G', 'v⃗B/G = v⃗B/W − v⃗W/G', 'v⃗B/G = v⃗W/G − v⃗B/W', 'v⃗B/G = v⃗B/W × v⃗W/G'],
+      choiceMath: {
+        'v⃗B/G = v⃗B/W + v⃗W/G': String.raw`\vec{v}_{B/G} = \vec{v}_{B/W} + \vec{v}_{W/G}`,
+        'v⃗B/G = v⃗B/W − v⃗W/G': String.raw`\vec{v}_{B/G} = \vec{v}_{B/W} - \vec{v}_{W/G}`,
+        'v⃗B/G = v⃗W/G − v⃗B/W': String.raw`\vec{v}_{B/G} = \vec{v}_{W/G} - \vec{v}_{B/W}`,
+        'v⃗B/G = v⃗B/W × v⃗W/G': String.raw`\vec{v}_{B/G} = \vec{v}_{B/W} \times \vec{v}_{W/G}`,
+      },
+      choiceLayout: 'column',
       answer: 'v⃗B/G = v⃗B/W + v⃗W/G',
       explanation: 'The shared middle subscript (W) links the chain: boat relative to water, plus water relative to ground, gives boat relative to ground.',
     },
@@ -159,7 +167,7 @@ function RelativeExplore({ inputs, onInputsChange, progress, onProgressChange }:
         { label: 'Current time', value: `${formatPhysicsNumber(time)} s` },
         { label: 'Shore position', value: `(${formatPhysicsNumber(shorePosition.x)}, ${formatPhysicsNumber(shorePosition.y)}) m` },
       ]} /></section>
-      <section className="panel equation-summary"><h2>Frame Equation</h2><code>v⃗BG = v⃗BW + v⃗WG</code><p className="sense-line">Read each subscript as “first object relative to second frame.”</p></section>
+      <section className="panel equation-summary"><h2>Frame Equation</h2><MathBlock expression={String.raw`\vec{v}_{B/G} = \vec{v}_{B/W} + \vec{v}_{W/G}`} block label="Velocity of the boat relative to the ground equals velocity of the boat relative to the water plus velocity of the water relative to the ground" /><p className="sense-line">Read each subscript as “first object relative to second frame.”</p></section>
     </aside>
   </div>;
 }

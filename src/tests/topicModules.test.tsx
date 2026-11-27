@@ -60,7 +60,12 @@ describe('interactive physics topic modules', () => {
   it('exposes reference-frame and circular-motion controls', () => {
     renderAuthenticatedApp();
     fireEvent.click(topics().getByRole('tab', { name: 'Relative Motion' }));
-    expect(activePanel().getByText('v⃗BG = v⃗BW + v⃗WG')).toBeVisible();
+    const frameEquation = activePanel().getByLabelText('Velocity of the boat relative to the ground equals velocity of the boat relative to the water plus velocity of the water relative to the ground');
+    expect(frameEquation).toBeVisible();
+    expect(frameEquation.querySelector('.katex')).not.toBeNull();
+    expect(frameEquation.querySelectorAll('math msub')).toHaveLength(3);
+    expect(frameEquation.querySelectorAll('math mover')).toHaveLength(3);
+    expect(frameEquation.querySelector('.katex-error')).toBeNull();
 
     fireEvent.click(topics().getByRole('tab', { name: 'Uniform Circular Motion' }));
     fireEvent.click(activePanel().getByRole('button', { name: 'Clockwise' }));
