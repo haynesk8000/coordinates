@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Anchor, Navigation, Waves } from 'lucide-react';
 import { formatPhysicsNumber, relativeVelocityState, type RelativeMotionInputs } from '../physics/learningModules';
+import { RelativeExplanation } from './explanations/RelativeExplanation';
 import { RelativeMotionFunZone } from './funzone/RelativeMotionFunZone';
 import { MathBlock } from './MathBlock';
-import { ConceptQuiz, ExplainView, LearningModuleShell, MetricGrid, RangeControl, type ConceptQuestion } from './LearningModuleShared';
+import { ConceptQuiz, LearningModuleShell, MetricGrid, RangeControl, type ConceptQuestion } from './LearningModuleShared';
 import type { Mode } from './ModeSwitcher';
 import { TopicWalkthrough, type WalkthroughStep } from './walkthroughs/TopicWalkthrough';
 
@@ -23,7 +24,7 @@ export function RelativeMotionModule() {
     explore: 'Compare shore and water-frame views while building the ground velocity from two visible vectors.',
     explain: 'Name the object and frame for every velocity, arrange a vector equation, then check its direction in both views.',
     quiz: 'Practice notation, vector addition, crossings, and frame invariants with immediate explanations.',
-    fun: 'Chain velocity vectors across frames and drill the subscript notation. Chase a high score.',
+    fun: 'Rescue campers, deliver cargo, coordinate trains, dock in orbit, and compare moving observers.',
   };
   return <LearningModuleShell eyebrow="Moving reference frames" title="Relative Motion Navigator" intro={<>A velocity is incomplete until its reference frame is named. <strong>The same boat has different velocities relative to the water and shore.</strong></>} mode={mode} onModeChange={setMode} modeCopy={modeCopy} includeFunZone>
     {mode === 'explore' && <RelativeExplore inputs={inputs} onInputsChange={setInputs} progress={progress} onProgressChange={setProgress} />}
@@ -173,21 +174,5 @@ function RelativeExplore({ inputs, onInputsChange, progress, onProgressChange }:
 }
 
 function RelativeExplain({ inputs }: { inputs: RelativeMotionInputs }) {
-  const state = relativeVelocityState(inputs);
-  return <ExplainView heading="Name the frame before using a number" summary="Relative-motion equations become manageable when every vector says what moves and what observes it." steps={[
-    { title: 'Define the frames.', body: 'B is the boat, W is the water, and G is the ground or shore.' },
-    { title: 'Write the vector chain.', body: 'v⃗BG = v⃗BW + v⃗WG connects the boat to the ground through the water.' },
-    { title: 'Resolve components.', body: `The current contributes (${inputs.currentSpeed}, 0) m/s while the boat/water vector follows the selected heading.` },
-    { title: 'Add matching components.', body: `The resulting ground velocity is (${formatPhysicsNumber(state.boatRelativeGround.x)}, ${formatPhysicsNumber(state.boatRelativeGround.y)}) m/s.` },
-    { title: 'Interpret the path.', body: `That velocity gives a crossing time of ${formatPhysicsNumber(state.crossingTime)} s and drift of ${formatPhysicsNumber(state.downstreamDrift)} m.` },
-  ]} concepts={[
-    { title: 'Observer dependence', body: <p>Position and velocity depend on the observer. Two reports can differ and still describe the same event.</p> },
-    { title: 'Inertial-frame invariant', body: <p>Acceleration is unchanged between frames moving at constant relative velocity in the introductory Galilean model.</p> },
-    { title: 'Heading versus track', body: <p>The boat can point upstream while its ground path goes straight across or even downstream.</p> },
-    { title: 'Axes versus frames', body: <p>Rotating axes changes components. Giving the observer a velocity changes the measured velocity itself.</p> },
-  ]} misconceptions={[
-    'Pointing directly across is not the same as arriving directly across when a current is present.',
-    'Relative velocities are vectors; their magnitudes cannot always be added as ordinary numbers.',
-    'Switching the order of the subscripts reverses the relative-velocity vector.',
-  ]} />;
+  return <RelativeExplanation inputs={inputs} />;
 }

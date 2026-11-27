@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MotionDiagramFunZone } from '../components/funzone/MotionDiagramFunZone';
-import { generateChallenge } from '../physics/motionChallengeGames';
+import { generateChallenge, motionAtTime, MOTION_PROFILES } from '../physics/motionChallengeGames';
 
 vi.mock('../physics/motionChallengeGames', async (importOriginal) => {
   const original = await importOriginal<typeof import('../physics/motionChallengeGames')>();
@@ -48,6 +48,50 @@ describe('replacement Motion Diagrams arcade', () => {
       expectProgress(game.progress, 0);
     }
   });
+
+  it('recalculates every Oil Strike option at one-second intervals from 0 through 6 seconds', () => {
+    render(<MotionDiagramFunZone />);
+    const seenMotions = new Set<string>();
+    for (let round = 0; round < MOTION_PROFILES.length; round += 1) {
+      const challenge = generateChallenge(round);
+      seenMotions.add(challenge.motion.id);
+      const choices = screen.getAllByRole('button', { name: /^Answer [A-D]$/ });
+      const signatures: string[] = [];
+      for (const [optionIndex, choice] of choices.entries()) {
+        const svg = choice.querySelector('svg')!;
+        expect(svg).toHaveAttribute('aria-label', expect.stringContaining('0 to 6 seconds'));
+        const dots = Array.from(svg.querySelectorAll('circle'));
+        expect(dots).toHaveLength(7);
+        expect(dots.map((dot) => dot.parentElement!.querySelector('text')!.textContent)).toEqual(['0', '1', '2', '3', '4', '5', '6']);
+        // Calibrate using the visible position-axis labels, independent of SVG layout constants.
+        const ticks = Array.from(svg.querySelectorAll('text')).flatMap((text) => {
+          const match = text.textContent?.match(/^(-?[\d.]+) m$/);
+          return match ? [{ position: Number(match[1]), x: Number(text.getAttribute('x')) }] : [];
+        });
+        expect(ticks.length).toBeGreaterThanOrEqual(2);
+        const pixelsPerMeter = (ticks.at(-1)!.x - ticks[0].x) / (ticks.at(-1)!.position - ticks[0].position);
+        const signature: Array<[number, number]> = [];
+        for (const [time, dot] of dots.entries()) {
+          const state = motionAtTime(challenge.options[optionIndex], time);
+          const expectedX = ticks[0].x + (state.position - ticks[0].position) * pixelsPerMeter;
+          expect(Number(dot.getAttribute('cx'))).toBeCloseTo(expectedX, 5);
+          const arrow = dot.parentElement!.querySelector('line[marker-end]');
+          const direction = arrow ? Math.sign(Number(arrow.getAttribute('x2')) - Number(arrow.getAttribute('x1'))) : 0;
+          expect(direction).toBe(Math.sign(state.velocity));
+          signature.push([Number(dot.getAttribute('cx')), direction]);
+        }
+        signatures.push(JSON.stringify(signature));
+      }
+      expect(new Set(signatures).size).toBe(4);
+      expect(challenge.options.filter((option) => option.id === challenge.motion.id)).toHaveLength(1);
+      expect(challenge.options[challenge.correctIndex].id).toBe(challenge.motion.id);
+      if (round < MOTION_PROFILES.length - 1) {
+        answer(round, false);
+        next();
+      }
+    }
+    expect(seenMotions.size).toBe(MOTION_PROFILES.length);
+  }, 20000);
 
   it.each(games)('awards $name progress exactly once per question and requires five correct answers to win', (game) => {
     render(<MotionDiagramFunZone />);

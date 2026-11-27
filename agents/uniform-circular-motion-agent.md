@@ -21,6 +21,8 @@ Do not independently alter shared circular-motion calculations, generic UI, stor
 
 **CURRENT:** Local state drives `circularMotionAtTime`; it returns position, tangent velocity, inward acceleration, period, and related values. Quiz/game/walkthrough persistence is browser-local.
 
+**CURRENT:** Circular Explain uses `explanations/CircularExplanation.tsx` with angular quantities, inward acceleration and net force, physical force providers, a worked example, and live orbit values. Sections and equation presentation use the shared `ExplanationArticle` component.
+
 ## Future architecture and coordination
 
 **PLANNED:** Add common server-authoritative attempts/completion/reporting through Progress, Backend, Database, and Authentication without breaking the immediate exploration experience.

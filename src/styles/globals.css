@@ -2312,3 +2312,90 @@ textarea {
   display: inline-block;
   padding-block: .2rem;
 }
+
+/* Detailed topic explanations share readable sections and keyboard-scrollable math. */
+.explanation-article { display: grid; gap: 1.1rem; min-width: 0; }
+.explanation-article > *, .explanation-section > * { min-width: 0; max-width: 100%; }
+.explanation-article p, .explanation-article li, .explanation-article dd { line-height: 1.75; }
+.explanation-article p { max-width: 85ch; }
+.explanation-article h3 { font-size: 1.25rem; margin: 0 0 .8rem; }
+.explanation-article h4 { font-size: 1.05rem; margin: 1.2rem 0 .5rem; }
+.explanation-section { scroll-margin-top: 1rem; }
+.explanation-navigation { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+.explanation-navigation a { display: inline-block; max-width: 100%; padding: .5rem .75rem; border: 1px solid #afc6d6; border-radius: 8px; color: #1f526d; background: #f1f8fc; font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
+.explanation-navigation a:hover { background: #e0eff7; }
+.explanation-navigation a:focus-visible, .explanation-equation:focus-visible { outline: 3px solid #b66a12; outline-offset: 3px; }
+.explanation-equation { max-width: 100%; min-width: 0; overflow-x: auto; padding: .55rem .75rem; margin: .8rem 0; border: 1px solid #cedce6; border-radius: 8px; background: #f6faff; color: #233d59; font-size: 1.05rem; }
+.explanation-equation .math-block { overflow: visible; }
+.explanation-equation .katex-display { margin: .35rem 0; }
+.explanation-equation .katex-display > .katex { text-align: left; }
+.explanation-symbols { display: grid; grid-template-columns: minmax(7rem, auto) minmax(0, 1fr); gap: .55rem 1rem; margin-block: 1rem; }
+.explanation-symbols dt { font-weight: 700; }
+.explanation-symbols dd { margin: 0; }
+.explanation-steps { padding-left: 1.5rem; }
+.explanation-steps > li + li { margin-top: .8rem; }
+.explanation-diagram { display: block; width: min(100%, 650px); height: auto; margin: 1rem auto; }
+.explanation-diagram svg { display: block; width: 100%; height: auto; }
+.explanation-article figure { margin: 1rem 0; }
+.explanation-article figcaption { color: #486078; font-size: .95rem; line-height: 1.6; }
+.explanation-article table { border-collapse: collapse; width: 100%; }
+.explanation-article th, .explanation-article td { padding: .5rem; border: 1px solid #cedce6; text-align: left; }
+@media (max-width: 540px) {
+  .explanation-navigation { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .explanation-symbols { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+  .explanation-symbols dd { margin-bottom: .6rem; }
+  .explanation-equation { padding-inline: .35rem; font-size: 1rem; }
+  .explanation-article th, .explanation-article td { padding: .35rem; }
+}
+
+/* Relative Motion arcade: scoped controls, scenes and victory motion. */
+.rm-zone { min-width: 0; }
+.rm-zone [hidden] { display: none !important; }
+.rm-run-bar { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; margin-bottom: .8rem; color: #486078; }
+.rm-game { background: #fff; border: 1px solid #cedce6; border-radius: 16px; padding: clamp(.75rem, 2.5vw, 1.5rem); min-width: 0; display: grid; gap: 1rem; }
+.rm-game h2, .rm-game h3, .rm-game p { margin: 0; }
+.rm-game p { line-height: 1.65; }
+.rm-controls { display: flex; align-items: end; gap: .75rem; flex-wrap: wrap; }
+.rm-controls label { display: grid; gap: .4rem; flex: 1 1 170px; min-width: 0; font-weight: 600; }
+.rm-zone input[type="range"], .rm-zone select { width: 100%; min-width: 0; }
+.rm-zone select, .rm-zone input[type="number"] { padding: .5rem; border-radius: 7px; border: 1px solid #829eaf; background: white; color: #203d53; max-width: 100%; }
+.rm-zone button { min-height: 42px; border: 1px solid #a8c0d0; background: #eef6fb; color: #234c68; border-radius: 9px; padding: .6rem .9rem; cursor: pointer; font-weight: 650; white-space: normal; }
+.rm-zone button:hover:enabled { background: #dceef8; border-color: #397c9d; }
+.rm-zone button:disabled { opacity: .55; cursor: default; }
+.rm-zone button:focus-visible, .rm-zone select:focus-visible, .rm-zone input:focus-visible { outline: 3px solid #bd7a20; outline-offset: 3px; }
+.rm-zone button[aria-pressed="true"] { background: #d9eafa; border-color: #27618b; }
+.rm-scene { width: 100%; height: auto; display: block; border-radius: 12px; background: #edf7fc; overflow: hidden; }
+.rm-game svg text { font-family: inherit; fill: #203e57; }
+.rm-game figure { margin: 0; min-width: 0; }
+.rm-game figcaption { line-height: 1.6; color: #486078; margin-top: .5rem; }
+.rm-game .math-block, .rm-game .math-inline { max-width: 100%; overflow-x: auto; }
+.rm-equation { overflow-x: auto; padding: .6rem; background: #f4f8fc; border-radius: 8px; }
+.rm-feedback { padding: .85rem 1rem; border-left: 4px solid #31869b; border-radius: 8px; background: #eef7fb; line-height: 1.65; }
+.rm-feedback.correct, .rm-feedback.success { border-color: #25845c; background: #edf9f1; }
+.rm-feedback.incorrect, .rm-feedback.failure { border-color: #b56a30; background: #fff5e9; }
+.rm-progress { display: flex; gap: .65rem; align-items: center; flex-wrap: wrap; font-weight: 650; color: #245776; }
+.rm-progress progress { accent-color: #378b76; max-width: 100%; }
+.rm-victory, .rm-celebration { border-radius: 12px; padding: 1rem; background: #fff4d8; color: #65481a; text-align: center; }
+.rm-victory svg, .rm-celebration svg { max-width: 100%; }
+.rm-victory, .rm-celebration { animation: rm-celebrate 1.7s ease-in-out infinite alternate; }
+@keyframes rm-celebrate { from { box-shadow: 0 0 0 0 #e6b63620; } to { box-shadow: 0 0 0 5px #e6b63660; } }
+@keyframes rm-bounce { to { transform: translateY(-8px); } }
+@keyframes rm-spin { to { transform: rotate(360deg); } }
+@media (max-width: 540px) {
+  .rm-controls { align-items: stretch; }
+  .rm-controls label { flex-basis: 100%; }
+  .rm-controls button { flex: 1 1 135px; }
+  .rm-run-bar { align-items: stretch; }
+  .rm-game { gap: .8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rm-zone *, .rm-zone *::before, .rm-zone *::after { animation: none !important; transition: none !important; }
+}
+.rm-wheel-spin { animation: rm-spin 12s linear infinite; transform-box: fill-box; }
+.rm-celebration .rm-fireworks { animation: rm-bounce .8s ease-in-out infinite alternate; }
+.rm-game .rm-space-scene text { fill: #f1f7ff; }
+.rm-victory .rm-celebrant { animation: rm-bounce .7s ease-in-out infinite alternate; }
+.rm-victory .rm-celebrant:nth-child(even) { animation-delay: .3s; }
+.rm-game > *, .rm-feedback > * { min-width: 0; max-width: 100%; }
+.rm-feedback { min-width: 0; overflow-wrap: anywhere; }
+.rm-game .math-inline { display: block; }

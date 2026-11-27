@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { Activity, Gauge, Timer } from 'lucide-react';
 import { formatPhysicsNumber, projectileAtTime, projectileFlightTime, type ProjectileInputs } from '../physics/learningModules';
 import { ProjectileFunZone } from './funzone/ProjectileFunZone';
+import { ProjectileExplanation } from './explanations/ProjectileExplanation';
 import {
   ConceptQuiz,
-  ExplainView,
   LearningModuleShell,
   MetricGrid,
   RangeControl,
@@ -234,28 +234,5 @@ function ProjectileExplore({ inputs, onInputsChange, progress, onProgressChange 
 }
 
 function ProjectileExplain({ inputs, time }: { inputs: ProjectileInputs; time: number }) {
-  const state = projectileAtTime(inputs, time);
-  const angle = (inputs.angleDegrees * Math.PI) / 180;
-  return <ExplainView
-    heading="Build the motion from components"
-    summary="Start from the physical launch, not a memorized range formula. The same time belongs in both component equations."
-    steps={[
-      { title: 'Choose axes.', body: 'Use right as positive x and up as positive y, so gravity is negative in the y equation.' },
-      { title: 'Resolve the launch velocity.', body: `vₓ₀ = ${formatPhysicsNumber(inputs.speed * Math.cos(angle))} m/s and vᵧ₀ = ${formatPhysicsNumber(inputs.speed * Math.sin(angle))} m/s.` },
-      { title: 'Apply acceleration.', body: `aₓ = 0 and aᵧ = −${inputs.gravity} m/s² for the entire flight.` },
-      { title: 'Use one shared time.', body: `At t = ${formatPhysicsNumber(time)} s, both equations describe the same object.` },
-      { title: 'Check the result.', body: `The model predicts position (${formatPhysicsNumber(state.position.x)}, ${formatPhysicsNumber(state.position.y)}) m and a velocity tangent to the path.` },
-    ]}
-    concepts={[
-      { title: 'Independent components', body: <p>Gravity changes vertical motion without changing horizontal velocity. The components are independent but simultaneous.</p> },
-      { title: 'At the apex', body: <p>The vertical velocity is zero for an instant. Horizontal velocity remains, and acceleration still points downward.</p> },
-      { title: 'Model assumptions', body: <p>Constant gravity and negligible air resistance produce a parabola. Real projectiles can depart from this model.</p> },
-      { title: 'Graph versus path', body: <p>A trajectory uses x and y in physical space. A component graph uses time on its horizontal axis.</p> },
-    ]}
-    misconceptions={[
-      'The acceleration is not zero at the highest point.',
-      'A negative vertical velocity means downward motion relative to the chosen axes, not a negative speed.',
-      'Ground-to-ground range shortcuts do not automatically apply when launch and landing heights differ.',
-    ]}
-  />;
+  return <ProjectileExplanation inputs={inputs} time={time} />;
 }

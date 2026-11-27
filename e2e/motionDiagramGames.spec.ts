@@ -58,6 +58,15 @@ test('three Motion Diagrams matching games support keyboard answers, replay, pro
       await expect(panel.getByRole('button', { name: 'Check answer', exact: true })).toBeDisabled();
       const choices = panel.getByRole('button', { name: /^Answer [A-D]$/ });
       await expect(choices).toHaveCount(4);
+      if (name === 'Oil Strike!') {
+        await expect(panel.getByText(/Dots are 1 s apart/)).toBeVisible();
+        for (let index = 0; index < 4; index += 1) {
+          const dots = choices.nth(index).locator('circle');
+          await expect(dots).toHaveCount(7);
+          expect(await dots.evaluateAll((nodes) => nodes.map((dot) => dot.parentElement!.querySelector('text')!.textContent))).toEqual(['0', '1', '2', '3', '4', '5', '6']);
+          await expect(choices.nth(index).getByRole('img')).toHaveAttribute('aria-label', /0 to 6 seconds/);
+        }
+      }
       const boxes = await choices.evaluateAll((buttons) => buttons.map((button) => {
         const rect = button.getBoundingClientRect();
         return { x: rect.x, y: rect.y, width: rect.width, right: rect.right };
@@ -80,6 +89,7 @@ test('three Motion Diagrams matching games support keyboard answers, replay, pro
           await expect(preview).toHaveAttribute('aria-label', new RegExp(`Selected answer ${String.fromCharCode(65 + index)}`));
           await preview.screenshot({ path: `/tmp/motion-selected-preview-${name.replace(/[^a-z]/gi, '').toLowerCase()}-${viewport.width}-${index}.png` });
           await assertReadableSvg(preview.locator('svg'), `${name} enlarged answer`, 9);
+          if (name === 'Oil Strike!') await expect(preview.locator('circle')).toHaveCount(7);
         }
       }
       await panel.getByRole('group', { name: 'Answer choices' }).screenshot({ path: `/tmp/motion-answer-row-${name.replace(/[^a-z]/gi, '').toLowerCase()}-${viewport.width}.png` });

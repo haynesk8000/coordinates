@@ -52,16 +52,16 @@ const MotionReplay = memo(function MotionReplay({ motion, object, replay, active
 });
 
 const DotChoice = memo(function DotChoice({ motion, extent }: { motion: MotionProfile; extent: [number, number] }) {
-  const samples = equalTimeSamples(motion);
+  const samples = equalTimeSamples(motion, 6);
   const marker = `mc-dot-${useId().replace(/:/g, '')}`;
   const x = (position: number) => 62 + (position - extent[0]) / (extent[1] - extent[0]) * 270;
-  return <svg viewBox="0 0 360 248" role="img" aria-label="Equal-time motion diagram; numbered rows show time order">
+  return <svg viewBox="0 0 360 248" role="img" aria-label={`Equal-time motion diagram from 0 to ${motion.duration} seconds; rows show time in seconds`}>
     <defs><marker id={marker} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#176584" /></marker></defs>
-    <text x="10" y="17">Time order ↓ · position →</text>
+    <text x="10" y="17">Time (s) ↓ · position →</text>
     {samples.map((sample, index) => {
-      const y = 35 + index * 21;
+      const y = 35 + index * 27;
       const arrow = Math.abs(sample.velocity) < .01 ? 0 : Math.sign(sample.velocity) * Math.min(22, 6 + Math.abs(sample.velocity) * 2);
-      return <g key={index}><text x="8" y={y + 4}>{index}</text><line x1="52" x2="338" y1={y} y2={y} stroke="#e2eaf0" /><circle cx={x(sample.position)} cy={y} r="4" fill="#176584" />{arrow !== 0 && <line x1={x(sample.position)} x2={x(sample.position) + arrow} y1={y} y2={y} stroke="#176584" strokeWidth="2" markerEnd={`url(#${marker})`} />}</g>;
+      return <g key={index}><text x="8" y={y + 4}>{number(sample.time)}</text><line x1="52" x2="338" y1={y} y2={y} stroke="#e2eaf0" /><circle cx={x(sample.position)} cy={y} r="4" fill="#176584" />{arrow !== 0 && <line x1={x(sample.position)} x2={x(sample.position) + arrow} y1={y} y2={y} stroke="#176584" strokeWidth="2" markerEnd={`url(#${marker})`} />}</g>;
     })}
     <line x1="62" x2="332" y1="225" y2="225" stroke="#496477" />
     {[extent[0], 0, extent[1]].filter((value, index, values) => values.indexOf(value) === index && (value === 0 || Math.abs(x(value) - x(0)) >= 38)).map((value) => <text key={value} x={x(value)} y="242" textAnchor="middle">{number(value)} m</text>)}
@@ -174,7 +174,7 @@ function MotionGame({ game, active, ...props }: ActivityProps & { game: GameId; 
     setSelection(null); setResult(null); setReplay((current) => current + 1); submitted.current = false;
   };
   const instructions = game === 'oil-strike'
-    ? 'Watch the moving object, then choose its equal-time motion diagram. Rows step downward in time; compare horizontal dot positions and direction arrows.'
+    ? 'Watch the complete six-second motion, then choose its equal-time motion diagram from 0–6 s. Rows step downward in time; compare horizontal dot positions and direction arrows.'
     : game === 'rocket-rescue'
       ? 'Watch the moving object, then choose the matching graph pair: position x(t) above velocity v(t). Their time axes align. Position slope gives velocity.'
       : 'Watch the moving object, then choose its acceleration a(t) graph. Positive means acceleration to the right; negative means acceleration to the left, even when the object speeds up going left.';
@@ -182,7 +182,7 @@ function MotionGame({ game, active, ...props }: ActivityProps & { game: GameId; 
     <div className="mc-stage"><div><MotionReplay motion={challenge.motion} object={challenge.object} replay={replay} active={active} /><div className="mc-controls"><button type="button" onClick={() => setReplay((current) => current + 1)}><Play size={17} aria-hidden="true" /> Replay motion</button><button type="button" onClick={restart}><RotateCcw size={17} aria-hidden="true" /> Restart game</button><span>Question {round + 1}</span></div></div><ProgressScene game={game} fill={fill} /></div>
     {won && <div className="mc-victory" role="status"><strong>Victory!</strong> {game === 'oil-strike' ? 'You struck oil! The full pipe is gushing.' : game === 'rocket-rescue' ? 'Fuel is full — rescue rocket launching!' : 'Full power! The carnival is celebrating with lights and fireworks.'} Restart to play again.</div>}
     <p className="fun-prompt">{game === 'oil-strike' ? 'Which equal-time motion diagram matches?' : game === 'rocket-rescue' ? 'Which synchronized graph pair matches?' : 'Which acceleration–time graph matches?'} Rightward is positive.</p>
-    {game === 'oil-strike' && <p>Dots are {number(challenge.motion.duration / 8)} s apart. Numbers 0–8 show chronological order; arrows show velocity. Every choice uses the same position scale.</p>}
+    {game === 'oil-strike' && <p>Dots are {number(challenge.motion.duration / 6)} s apart. Time labels 0–6 s cover the complete animation; arrows show velocity. Every choice uses the same position scale.</p>}
     <p className="mc-choices-hint">Select an answer to see its enlarged diagram below.</p>
     <div className="mc-choices" role="group" aria-label="Answer choices">
       {challenge.options.map((motion, index) => <button key={`${round}-${index}`} type="button" aria-label={`Answer ${String.fromCharCode(65 + index)}`} aria-pressed={selection === index} disabled={result !== null || won} className={`${selection === index ? 'selected' : ''} ${result !== null && index === challenge.correctIndex ? 'mc-correct' : ''}`} onClick={() => setSelection(index)}>
@@ -195,7 +195,7 @@ function MotionGame({ game, active, ...props }: ActivityProps & { game: GameId; 
       {game === 'oil-strike' ? <DotChoice motion={challenge.options[previewIndex]} extent={ranges.position} /> : <GraphChoice motion={challenge.options[previewIndex]} acceleration={game === 'acceleration-celebration'} ranges={ranges} />}
     </figure>}
     <button className="mc-check" type="button" disabled={selection === null || result !== null || won} onClick={submit}>Check answer</button>
-    {result !== null && <div className={`fun-feedback ${result ? 'correct' : 'incorrect'}`} role="status"><div><strong>{result ? 'Correct!' : 'Not quite.'} Answer {String.fromCharCode(65 + challenge.correctIndex)} matches.</strong><p>{challenge.motion.explanation} {game === 'oil-strike' ? 'Wider horizontal dot spacing means greater speed; follow the numbered dots through direction changes.' : game === 'rocket-rescue' ? 'The slope of x(t) equals v(t); a negative v(t) means leftward motion.' : 'Acceleration is the slope of velocity. Negative acceleration slows rightward motion, then speeds up leftward motion after a reversal.'}</p></div>{!won && <button type="button" onClick={next}>Next question</button>}</div>}
+    {result !== null && <div className={`fun-feedback ${result ? 'correct' : 'incorrect'}`} role="status"><div><strong>{result ? 'Correct!' : 'Not quite.'} Answer {String.fromCharCode(65 + challenge.correctIndex)} matches.</strong><p>{challenge.motion.explanation} {game === 'oil-strike' ? 'Wider horizontal dot spacing means greater speed; follow the one-second samples from 0–6 s through direction changes.' : game === 'rocket-rescue' ? 'The slope of x(t) equals v(t); a negative v(t) means leftward motion.' : 'Acceleration is the slope of velocity. Negative acceleration slows rightward motion, then speeds up leftward motion after a reversal.'}</p></div>{!won && <button type="button" onClick={next}>Next question</button>}</div>}
   </GameShell>;
 }
 

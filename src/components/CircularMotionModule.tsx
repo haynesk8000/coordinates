@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { CircleDot, Gauge, RotateCw } from 'lucide-react';
 import { circularMotionAtTime, formatPhysicsNumber, type CircularMotionInputs } from '../physics/learningModules';
 import { CircularMotionFunZone } from './funzone/CircularMotionFunZone';
-import { ConceptQuiz, ExplainView, LearningModuleShell, MetricGrid, RangeControl, type ConceptQuestion } from './LearningModuleShared';
+import { CircularExplanation } from './explanations/CircularExplanation';
+import { ConceptQuiz, LearningModuleShell, MetricGrid, RangeControl, type ConceptQuestion } from './LearningModuleShared';
 import type { Mode } from './ModeSwitcher';
 import { TopicWalkthrough, type WalkthroughStep } from './walkthroughs/TopicWalkthrough';
 
@@ -162,21 +163,5 @@ function ComponentBars({ x, y, radius }: { x: number; y: number; radius: number 
 }
 
 function CircularExplain({ inputs, time }: { inputs: CircularMotionInputs; time: number }) {
-  const state = circularMotionAtTime(inputs, time);
-  return <ExplainView heading="Constant speed can still mean acceleration" summary="Follow the changing velocity direction from angular position to tangent motion and inward acceleration." steps={[
-    { title: 'Locate the object.', body: `θ = ωt gives ${formatPhysicsNumber(state.theta)} rad at the selected time.` },
-    { title: 'Draw the radius.', body: 'The position vector points from the center to the object.' },
-    { title: 'Draw tangent velocity.', body: `v = ωr = ${formatPhysicsNumber(state.speed)} m/s, perpendicular to the radius.` },
-    { title: 'Compare nearby velocities.', body: 'Their directions differ, so the change in velocity points inward.' },
-    { title: 'Calculate radial acceleration.', body: `aᵣ = ω²r = ${formatPhysicsNumber(state.radialAcceleration)} m/s² toward the center.` },
-  ]} concepts={[
-    { title: 'Radians', body: <p>Radians connect angular displacement to arc length through s = rθ.</p> },
-    { title: 'Period and frequency', body: <p>T is time per revolution; f is revolutions per second. They satisfy f = 1/T.</p> },
-    { title: 'Changing basis', body: <p>Radial and tangential directions rotate with the object even when their magnitudes stay simple.</p> },
-    { title: 'Force language', body: <p>Centripetal describes the inward net force. It is not an extra interaction to add to a free-body diagram.</p> },
-  ]} misconceptions={[
-    'Constant speed does not imply zero acceleration when direction changes.',
-    'The velocity does not point toward the center; it is tangent to the path.',
-    'Centripetal force is not a separate force in addition to tension, gravity, friction, or the normal force.',
-  ]} />;
+  return <CircularExplanation inputs={inputs} time={time} />;
 }

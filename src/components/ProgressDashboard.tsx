@@ -36,7 +36,9 @@ const readFunZonePoints = (topic: PhysicsTopic): { correct: number; attempts: nu
   if (!saved) return { correct: 0, attempts: 0 };
   const activities = topic === 'motion-diagrams'
     ? ['oil-strike', 'rocket-rescue', 'acceleration-celebration'].map((id) => saved[id])
-    : Object.values(saved);
+    : topic === 'relative-motion'
+      ? ['river-rescue', 'sky-delivery', 'catch-train', 'space-docking', 'whose-motion'].map((id) => saved[id])
+      : Object.values(saved);
   return activities.reduce(
     (total, stats) => ({ correct: total.correct + (stats?.correct ?? 0), attempts: total.attempts + (stats?.attempts ?? 0) }),
     { correct: 0, attempts: 0 },

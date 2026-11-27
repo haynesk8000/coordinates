@@ -21,6 +21,8 @@ Do not change shared model math, generic shells, score persistence, global navig
 
 **CURRENT:** Local component state drives inputs and progress. `projectileAtTime`/`projectileFlightTime` supply the simulation; module quiz and Fun Zone statistics persist in browser storage.
 
+**CURRENT:** Projectile Explain uses `explanations/ProjectileExplanation.tsx` with component equations, model assumptions, flight-time/range conditions, worked examples, and the current simulation values. Sections and equation presentation use the shared `ExplanationArticle` component.
+
 ## Future architecture and coordination
 
 **PLANNED:** Persist validated attempts, walkthrough completion, and game results through the common progress/API model without changing immediate feedback. Coordinate any assignment/reporting use with Authentication and Database.

@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { Activity, Clock3, Waypoints } from 'lucide-react';
 import { formatPhysicsNumber, linearMotionAtTime, type LinearMotionInputs } from '../physics/learningModules';
 import { MotionDiagramFunZone } from './funzone/MotionDiagramFunZone';
-import { ConceptQuiz, ExplainView, LearningModuleShell, MetricGrid, RangeControl, type ConceptQuestion } from './LearningModuleShared';
+import { MotionDiagramExplanation } from './explanations/MotionDiagramExplanation';
+import { ConceptQuiz, LearningModuleShell, MetricGrid, RangeControl, type ConceptQuestion } from './LearningModuleShared';
 import type { Mode } from './ModeSwitcher';
 import { TopicWalkthrough, type WalkthroughStep } from './walkthroughs/TopicWalkthrough';
 
@@ -180,21 +181,5 @@ function MotionGraphs({ samples }: { samples: Array<{ time: number; position: nu
 }
 
 function MotionExplain({ inputs, interval, focusIndex }: { inputs: LinearMotionInputs; interval: number; focusIndex: number }) {
-  const state = linearMotionAtTime(inputs, focusIndex * interval);
-  return <ExplainView heading="Read dots before reaching for equations" summary="A reliable interpretation begins with the sampling interval and time order, then uses spacing and arrows as evidence." steps={[
-    { title: 'Confirm equal times.', body: `Each dot is ${interval} s after the previous one.` },
-    { title: 'Follow the order.', body: 'Dot labels show which direction the object travels, even if it turns around.' },
-    { title: 'Inspect spacing.', body: 'Larger equal-time displacements mean greater speed.' },
-    { title: 'Compare vectors.', body: `At focused dot ${focusIndex}, v = ${formatPhysicsNumber(state.velocity)} m/s and a = ${formatPhysicsNumber(state.acceleration)} m/s².` },
-    { title: 'Connect the graphs.', body: 'Position slope gives velocity, and velocity slope gives acceleration.' },
-  ]} concepts={[
-    { title: 'Position vs. displacement', body: <p>Position locates an object relative to an origin. Displacement connects two positions and includes direction.</p> },
-    { title: 'Speed vs. velocity', body: <p>Speed is the magnitude of velocity. A negative velocity is a direction, not a negative speed.</p> },
-    { title: 'Zero velocity', body: <p>An object can stop for an instant while nonzero acceleration causes it to reverse.</p> },
-    { title: 'Graph connections', body: <p>Slope and area connect position, velocity, and acceleration representations.</p> },
-  ]} misconceptions={[
-    'Dots farther apart do not mean that the recording interval became longer when intervals are explicitly equal.',
-    'Acceleration does not always point in the direction of motion.',
-    'A curved graph is not automatically a curved path through physical space.',
-  ]} />;
+  return <MotionDiagramExplanation inputs={inputs} interval={interval} focusIndex={focusIndex} />;
 }

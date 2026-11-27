@@ -14,7 +14,6 @@ describe('Fun Zone for every topic', () => {
   beforeEach(() => window.localStorage.clear());
 
   it.each([
-    ['Relative Motion', 'Current Navigator', 'Frame Namer'],
     ['Uniform Circular Motion', 'Period Predictor', 'Radial Racer'],
   ])('gives %s a two-game arcade with score tracking', (topicName, firstGame, secondGame) => {
     openTopicFunZone(topicName);
@@ -27,6 +26,20 @@ describe('Fun Zone for every topic', () => {
     fireEvent.click(within(selector).getByRole('button', { name: new RegExp(secondGame) }));
     expect(screen.getByRole('heading', { name: secondGame })).toBeVisible();
     expect(screen.queryByText(/Difficulty/i)).not.toBeInTheDocument();
+  });
+
+  it('provides all five Relative Motion games', () => {
+    openTopicFunZone('Relative Motion');
+
+    expect(screen.getByRole('tab', { name: 'Fun Zone' })).toHaveAttribute('aria-selected', 'true');
+    const selector = screen.getByRole('navigation', { name: 'Fun Zone activities' });
+    expect(within(selector).getAllByRole('button')).toHaveLength(5);
+    for (const name of ['River Rescue', 'Sky Delivery', 'Catch That Train!', 'Space Docking Academy', 'Whose Motion Is It?']) {
+      fireEvent.click(within(selector).getByRole('button', { name: new RegExp(name.replace(/[!?]/g, '.')) }));
+      expect(screen.getByRole('heading', { name })).toBeVisible();
+    }
+    expect(screen.queryByRole('heading', { name: 'Current Navigator' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Frame Namer' })).not.toBeInTheDocument();
   });
 
   it('replaces the Motion Diagrams arcade with three motion matching games', () => {
@@ -99,5 +112,16 @@ describe('cross-topic progress dashboard', () => {
     expect(within(card as HTMLElement).getByText('3 pts (5 tries)')).toBeVisible();
     expect(JSON.parse(localStorage.getItem(key)!).spacing).toEqual(saved.spacing);
     expect(JSON.parse(localStorage.getItem(key)!).graph).toEqual(saved.graph);
+  });
+
+  it('counts current Relative Motion games while retaining retired records', () => {
+    const key = 'physics-motion-lab-relative-motion-funzone-v1';
+    const retired = { correct: 20, attempts: 30, streak: 0 };
+    localStorage.setItem(key, JSON.stringify({ combine: retired, notation: retired, 'river-rescue': { correct: 2, attempts: 3, streak: 1 } }));
+    renderAuthenticatedApp();
+    fireEvent.click(screen.getByRole('button', { name: 'My progress' }));
+    const card = document.querySelector('[data-topic="relative-motion"]')!;
+    expect(within(card as HTMLElement).getByText('2 pts (3 tries)')).toBeVisible();
+    expect(JSON.parse(localStorage.getItem(key)!).combine).toEqual(retired);
   });
 });
