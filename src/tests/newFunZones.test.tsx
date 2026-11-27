@@ -28,13 +28,13 @@ describe('Fun Zone for every topic', () => {
     expect(screen.queryByText(/Difficulty/i)).not.toBeInTheDocument();
   });
 
-  it('provides all five Relative Motion games', () => {
+  it('provides the three remaining Relative Motion games', () => {
     openTopicFunZone('Relative Motion');
 
     expect(screen.getByRole('tab', { name: 'Fun Zone' })).toHaveAttribute('aria-selected', 'true');
     const selector = screen.getByRole('navigation', { name: 'Fun Zone activities' });
-    expect(within(selector).getAllByRole('button')).toHaveLength(5);
-    for (const name of ['River Rescue', 'Sky Delivery', 'Catch That Train!', 'Space Docking Academy', 'Whose Motion Is It?']) {
+    expect(within(selector).getAllByRole('button')).toHaveLength(3);
+    for (const name of ['River Rescue', 'Catch That Truck!', 'Whose Motion Is It?']) {
       fireEvent.click(within(selector).getByRole('button', { name: new RegExp(name.replace(/[!?]/g, '.')) }));
       expect(screen.getByRole('heading', { name })).toBeVisible();
     }
@@ -87,7 +87,7 @@ describe('cross-topic progress dashboard', () => {
 
   it('shows a summary card for every topic once opened', () => {
     renderAuthenticatedApp();
-    fireEvent.click(screen.getByRole('button', { name: 'My progress' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'My Progress' }));
 
     expect(screen.getByRole('heading', { name: 'My Progress' })).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Coordinate Systems' })).toBeVisible();
@@ -107,9 +107,9 @@ describe('cross-topic progress dashboard', () => {
     };
     localStorage.setItem(key, JSON.stringify(saved));
     renderAuthenticatedApp();
-    fireEvent.click(screen.getByRole('button', { name: 'My progress' }));
-    const card = document.querySelector('[data-topic="motion-diagrams"]')!;
-    expect(within(card as HTMLElement).getByText('3 pts (5 tries)')).toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: 'My Progress' }));
+    const card = screen.getByRole('tabpanel', { name: 'My Progress' }).querySelector('[data-topic="motion-diagrams"]')!;
+    expect(within(card as HTMLElement).queryByText(/Spacing Sleuth|Slope Detective/)).not.toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem(key)!).spacing).toEqual(saved.spacing);
     expect(JSON.parse(localStorage.getItem(key)!).graph).toEqual(saved.graph);
   });
@@ -119,9 +119,9 @@ describe('cross-topic progress dashboard', () => {
     const retired = { correct: 20, attempts: 30, streak: 0 };
     localStorage.setItem(key, JSON.stringify({ combine: retired, notation: retired, 'river-rescue': { correct: 2, attempts: 3, streak: 1 } }));
     renderAuthenticatedApp();
-    fireEvent.click(screen.getByRole('button', { name: 'My progress' }));
-    const card = document.querySelector('[data-topic="relative-motion"]')!;
-    expect(within(card as HTMLElement).getByText('2 pts (3 tries)')).toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: 'My Progress' }));
+    const card = screen.getByRole('tabpanel', { name: 'My Progress' }).querySelector('[data-topic="relative-motion"]')!;
+    expect(within(card as HTMLElement).queryByText(/Sky Delivery|Space Docking Academy|Current Navigator|Frame Namer/)).not.toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem(key)!).combine).toEqual(retired);
   });
 });

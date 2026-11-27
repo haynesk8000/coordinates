@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { observedVelocity, observerChallenges, observerNames, velocityAnswer } from '../src/physics/relativeObserverGame';
 
 const storageKey = 'physics-motion-lab-relative-motion-funzone-v1';
-const games = ['River Rescue', 'Sky Delivery', 'Catch That Train!', 'Space Docking Academy', 'Whose Motion Is It?'];
+const games = ['River Rescue', 'Catch That Truck!', 'Whose Motion Is It?'];
 
 async function openGames(page: Page) {
   await page.addInitScript(() => {
@@ -18,11 +18,12 @@ async function openGames(page: Page) {
 }
 
 for (const width of [1280, 390]) {
-  test(`Relative Motion exposes five readable game introductions at ${width}px`, async ({ page }) => {
+  test(`Relative Motion exposes three readable game introductions at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await openGames(page);
     const selector = page.getByRole('navigation', { name: 'Fun Zone activities' });
-    await expect(selector.getByRole('button')).toHaveCount(5);
+    await expect(selector.getByRole('button')).toHaveCount(3);
+    await expect(selector.getByRole('button', { name: /Sky Delivery|Space Docking Academy|Catch That Train/ })).toHaveCount(0);
     for (const name of games) {
       await selector.getByRole('button', { name: new RegExp(name.replace(/[!?]/g, '.')) }).click();
       await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();

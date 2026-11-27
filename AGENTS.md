@@ -18,7 +18,7 @@ The main agent must keep tab agents (domain behavior) and architectural agents (
 
 - **CURRENT:** Vite 7, React 19, TypeScript, KaTeX, Lucide React, SVG, Vitest/Testing Library, and Playwright. `src/main.tsx` mounts `App.tsx`; all styling is in `src/styles/globals.css`.
 - **CURRENT:** This is a static frontend. There are no HTTP API calls, server code, database client, environment-backed secrets, or production email service.
-- **CURRENT:** `src/App.tsx` gates the UI on `AuthScreen`, then renders learning directly with a browser-local progress dashboard and the five-topic `TopicSwitcher`. All authenticated users receive the student experience without instructor selection, role labels, or role-specific navigation.
+- **CURRENT:** `src/App.tsx` gates the UI on `AuthScreen`, then renders learning directly with five learning topics and My Progress as the sixth main tab in `TopicSwitcher`. All authenticated users receive the student experience without instructor selection, role labels, or role-specific navigation.
 
 ### Five top-level learning tabs
 
@@ -27,7 +27,7 @@ The main agent must keep tab agents (domain behavior) and architectural agents (
 | Coordinate Systems | Coordinate transformations for a projectile. `CoordinateSystemsModule.tsx`, `ExploreMode.tsx`, `ExplainMode.tsx`, `QuizMode.tsx`, `SceneCanvas.tsx`, `EquationPanel.tsx`, `ComponentBreakdown.tsx`, `VelocityEquationsPanel.tsx`, `ExploreWalkthroughs.tsx`, `FunZoneMode.tsx`, `physics/coordinateSystem.ts`, `presets.ts`, `equationFormatter.ts`, `sceneGeometry.ts`, `projectile.ts`. |
 | Projectile Motion | Launch controls, SVG trajectory, vectors, component equations, guided walkthrough, concept quiz, Cannon Game. `ProjectileMotionModule.tsx`, `funzone/ProjectileFunZone.tsx`, `funzone/CannonGame.tsx`, `physics/learningModules.ts`. |
 | Motion Diagrams | Equal-time dots, velocity arrows, synchronized graphs, presets, walkthrough, quiz, and three Fun Zone games: Oil Strike!, Rocket Rescue, and Acceleration Celebration. `MotionDiagramsModule.tsx`, `funzone/MotionDiagramFunZone.tsx`, `physics/motionChallengeGames.ts`, `physics/learningModules.ts`. |
-| Relative Motion | Boat/current reference-frame simulation, vector triangle, walkthrough, quiz, and five Fun Zone games: River Rescue, Sky Delivery, Catch That Train!, Space Docking Academy, and Whose Motion Is It? `RelativeMotionModule.tsx`, `funzone/RelativeMotionFunZone.tsx`, `physics/relative*Games.ts`, `physics/relativeObserverGame.ts`, `physics/learningModules.ts`. |
+| Relative Motion | Boat/current reference-frame simulation, vector triangle, walkthrough, quiz, and three Fun Zone games: River Rescue, Catch That Truck!, and Whose Motion Is It? `RelativeMotionModule.tsx`, `funzone/RelativeMotionFunZone.tsx`, `physics/relative*Games.ts`, `physics/relativeObserverGame.ts`, `physics/learningModules.ts`. |
 | Uniform Circular Motion | Orbit visualization, radius/angular-speed/time/direction controls, component display, walkthrough, quiz, circular-motion games. `CircularMotionModule.tsx`, `funzone/CircularMotionFunZone.tsx`, `physics/learningModules.ts`. |
 
 Every topic currently offers Explore, Explain, and Quiz. Each also exposes a Fun Zone; the Coordinate Systems topic has Target Plotter, Shifting Coordinates, and Rotation Reactor. Topic modules preserve React state while hidden because `App.tsx` keeps all topic panels mounted.
@@ -36,9 +36,13 @@ Every topic currently offers Explore, Explain, and Quiz. Each also exposes a Fun
 
 - **CURRENT:** Topic/module inputs use local React `useState`. The coordinate engine projects world position, velocity, and acceleration onto orthogonal axes, then the formatter produces displayed equations. Scene interactions update the system passed from `CoordinateSystemsModule`.
 - **CURRENT:** `src/physics` holds pure computational models. `src/components/LearningModuleShared.tsx` supplies module shells, common quizzes, controls, metrics, and explanation layout. `src/components/funzone/FunZoneShared.tsx` centralizes game score/difficulty behavior. `src/components/explanations/ExplanationArticle.tsx` supplies section navigation and accessible mathematical equation containers for the four non-coordinate Explain lessons; topic-specific explanation components own their physics content, worked examples, diagrams, and live simulation connections.
-- **CURRENT:** Quiz scores, walkthrough completion, Fun Zone statistics, accounts, sessions, and a snapshot of progress are stored in browser `localStorage`/`sessionStorage` under versioned keys. Legacy instructor fields remain stored for compatibility and are ignored. `authStore.syncProgress()` copies matching local records into the currently stored user; it is not multi-device synchronization.
+- **CURRENT:** Quiz scores, walkthrough completion, Fun Zone statistics, accounts, sessions, and a snapshot of progress are stored in browser `localStorage`/`sessionStorage` under versioned keys. Legacy instructor fields remain stored for compatibility and are ignored. `src/progress/storage.ts` writes progress, immediately snapshots it to the current user through `authStore.syncProgress()`, and emits an update event. An ownership marker keeps browser working records associated with the correct account; login replaces them with that account’s snapshot. This is not multi-device synchronization.
 - **CURRENT:** `src/auth/authStore.ts` performs a client-side SHA-256 PIN digest and local verification/reset token simulation. New accounts are students, and legacy roles are normalized to student when read without deleting account data. This is a development-only frontend prototype and cannot provide trustworthy authorization, secure credential handling, or real email delivery.
 - **CURRENT:** Instructor assignment and role-management dashboards and mutations have been removed. Scores are immediate client-side feedback only.
+
+### Percentage scoring
+
+- **CURRENT:** `src/progress` defines the active activity inventory and percentage calculation. Each learning topic contributes 20% of the overall score; each walkthrough, quiz, and individual current Fun Zone game has equal weight within its topic. Unstarted activities score 0%. Quizzes and games use correct/attempts; each walkthrough scores 100% only when all its steps are complete. Removed activities remain stored but do not contribute. Only displayed percentages are rounded. My Progress shows the current user’s name, overall percentage, five topic percentages, and every activity percentage.
 
 ### Testing and accessibility
 

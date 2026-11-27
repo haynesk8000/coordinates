@@ -9,15 +9,17 @@ export const physicsTopics = [
 ] as const;
 
 export type PhysicsTopic = (typeof physicsTopics)[number]['id'];
+export const mainTabs = [...physicsTopics, { id: 'my-progress', label: 'My Progress' }] as const;
+export type MainTab = (typeof mainTabs)[number]['id'];
 
 type Props = {
-  topic: PhysicsTopic;
-  onChange: (topic: PhysicsTopic) => void;
+  topic: MainTab;
+  onChange: (topic: MainTab) => void;
 };
 
-export const topicTabId = (topic: PhysicsTopic) => `topic-tab-${topic}`;
+export const topicTabId = (topic: MainTab) => `topic-tab-${topic}`;
 
-export const topicPanelId = (topic: PhysicsTopic) => `topic-panel-${topic}`;
+export const topicPanelId = (topic: MainTab) => `topic-panel-${topic}`;
 
 export function TopicSwitcher({ topic, onChange }: Props) {
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -25,21 +27,21 @@ export function TopicSwitcher({ topic, onChange }: Props) {
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let nextIndex: number | undefined;
 
-    if (event.key === 'ArrowRight') nextIndex = (index + 1) % physicsTopics.length;
-    if (event.key === 'ArrowLeft') nextIndex = (index - 1 + physicsTopics.length) % physicsTopics.length;
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % mainTabs.length;
+    if (event.key === 'ArrowLeft') nextIndex = (index - 1 + mainTabs.length) % mainTabs.length;
     if (event.key === 'Home') nextIndex = 0;
-    if (event.key === 'End') nextIndex = physicsTopics.length - 1;
+    if (event.key === 'End') nextIndex = mainTabs.length - 1;
     if (nextIndex === undefined) return;
 
     event.preventDefault();
-    const nextTopic = physicsTopics[nextIndex];
+    const nextTopic = mainTabs[nextIndex];
     onChange(nextTopic.id);
     buttonRefs.current[nextIndex]?.focus();
   };
 
   return (
     <div className="topic-switcher" role="tablist" aria-label="Physics topics">
-      {physicsTopics.map((item, index) => (
+      {mainTabs.map((item, index) => (
         <button
           key={item.id}
           ref={(element) => {

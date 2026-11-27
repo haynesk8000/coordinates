@@ -23,14 +23,14 @@ describe('student-only learning access', () => {
       expect(header.queryByText(/^(student|instructor|administrator)$/i)).not.toBeInTheDocument();
       expect(screen.queryByRole('combobox', { name: /instructor/i })).not.toBeInTheDocument();
       const topics = within(screen.getByRole('tablist', { name: 'Physics topics' }));
-      expect(topics.getAllByRole('tab')).toHaveLength(5);
+      expect(topics.getAllByRole('tab')).toHaveLength(6);
       expect(screen.getByLabelText('Coordinate preset')).toBeVisible();
       fireEvent.click(topics.getByRole('tab', { name: 'Projectile Motion' }));
       const panel = within(screen.getByRole('tabpanel', { name: 'Projectile Motion' }));
       const modes = within(panel.getByRole('tablist', { name: 'Learning mode' }));
       fireEvent.click(modes.getByRole('tab', { name: 'Quiz' }));
       expect(panel.getByText(/Question 1 of 5/)).toBeVisible();
-      expect(screen.getByRole('button', { name: 'My progress' })).toBeVisible();
+      expect(screen.getByRole('tab', { name: 'My Progress' })).toBeVisible();
       fireEvent.click(header.getByRole('button', { name: 'Log out' }));
       expect(screen.getByRole('button', { name: 'Login' })).toBeVisible();
       expect(sessionStorage.getItem('physics-motion-lab-session-v1')).toBeNull();

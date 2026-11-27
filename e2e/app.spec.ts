@@ -21,7 +21,7 @@ test('top-level topics expose complete learning modules and preserve coordinate 
   await page.goto('/');
   const topics = page.getByRole('tablist', { name: 'Physics topics' });
 
-  await expect(topics.getByRole('tab')).toHaveCount(5);
+  await expect(topics.getByRole('tab')).toHaveCount(6);
   await page.getByLabel('Coordinate preset').selectOption('4');
 
   await topics.getByRole('tab', { name: 'Projectile Motion' }).click();

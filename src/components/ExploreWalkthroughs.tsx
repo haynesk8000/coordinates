@@ -1,3 +1,4 @@
+import { writeProgress } from '../progress/storage';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Compass, X } from 'lucide-react';
 import type { CoordinateSystem } from '../physics/coordinateSystem';
@@ -91,7 +92,7 @@ export function ExploreWalkthroughs(props: Props) {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+      writeProgress(STORAGE_KEY, JSON.stringify(progress));
     } catch {
       // Progress remains available for this session when storage is unavailable.
     }

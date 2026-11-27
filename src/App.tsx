@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LogOut, Trophy } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import { logout, syncProgress, type User } from './auth/authStore';
 import { AuthScreen } from './components/AuthScreen';
 import { CircularMotionModule } from './components/CircularMotionModule';
@@ -14,14 +14,14 @@ import {
   topicTabId,
   TopicSwitcher,
   type PhysicsTopic,
+  type MainTab,
 } from './components/TopicSwitcher';
 
 function App() {
   // Authentication deliberately begins as null: every fresh app visit starts
   // at Welcome, even when a valid remembered session exists.
   const [user, setUser] = useState<User | null>(null);
-  const [topic, setTopic] = useState<PhysicsTopic>('coordinate-systems');
-  const [showProgress, setShowProgress] = useState(false);
+  const [topic, setTopic] = useState<MainTab>('coordinate-systems');
 
   useEffect(() => {
     if (!user) return;
@@ -51,10 +51,6 @@ function App() {
         <div className="account-menu"><strong>{user.firstName} {user.lastName}</strong><button type="button" onClick={() => { logout(); setUser(null); }}><LogOut aria-hidden="true" size={17} /> Log out</button></div>
       </header>
 
-      <button type="button" className="progress-toggle" aria-expanded={showProgress} onClick={() => setShowProgress((current) => !current)}><Trophy aria-hidden="true" size={18} /> {showProgress ? 'Hide my progress' : 'My progress'}</button>
-
-      {showProgress && <ProgressDashboard />}
-
       <TopicSwitcher topic={topic} onChange={setTopic} />
 
       <main className="topic-panels">
@@ -71,6 +67,9 @@ function App() {
             {renderModule(item.id)}
           </section>
         ))}
+        <section id={topicPanelId('my-progress')} className="topic-panel" data-topic="my-progress" role="tabpanel" aria-labelledby={topicTabId('my-progress')} hidden={topic !== 'my-progress'}>
+          {topic === 'my-progress' && <ProgressDashboard userName={`${user.firstName} ${user.lastName}`} />}
+        </section>
       </main>
     </div>
   );

@@ -1,3 +1,4 @@
+import { writeProgress } from '../../progress/storage';
 import { useEffect, useState } from 'react';
 import { MathBlock } from '../MathBlock';
 import { Check, CheckCircle2, ChevronLeft, ChevronRight, Compass, X, XCircle } from 'lucide-react';
@@ -50,16 +51,19 @@ export function TopicWalkthrough({ storageKey, label, steps, onOpenChange }: Pro
 
   const step = steps[activeIndex];
 
+  useEffect(() => {
+    try {
+      writeProgress(storageKey, JSON.stringify([...completed]));
+    } catch {
+      // Progress remains available for this session when storage is unavailable.
+    }
+  }, [completed, storageKey]);
+
   const markComplete = (index: number) => {
     setCompleted((current) => {
       if (current.has(index)) return current;
       const next = new Set(current);
       next.add(index);
-      try {
-        localStorage.setItem(storageKey, JSON.stringify([...next]));
-      } catch {
-        // Progress remains available for this session when storage is unavailable.
-      }
       return next;
     });
   };

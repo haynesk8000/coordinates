@@ -14,7 +14,7 @@ test('a new account verifies and logs in directly to learning without instructor
   await page.getByLabel('Email address').fill('new@example.com');
   await page.getByLabel('4-digit PIN', { exact: true }).fill('1234');
   await page.getByRole('button', { name: 'Login', exact: true }).click();
-  await expect(page.getByRole('tablist', { name: 'Physics topics' }).getByRole('tab')).toHaveCount(5);
+  await expect(page.getByRole('tablist', { name: 'Physics topics' }).getByRole('tab')).toHaveCount(6);
   await expect(page.getByRole('banner')).toContainText('New Learner');
   await expect(page.getByRole('banner')).not.toContainText(/student|instructor|administrator/i);
   await expect(page.getByRole('combobox', { name: /instructor/i })).toHaveCount(0);
@@ -39,18 +39,19 @@ for (const role of ['student', 'instructor', 'administrator']) {
     await page.getByLabel('Remember me').check();
     await page.getByRole('button', { name: 'Login', exact: true }).click();
     const topics = page.getByRole('tablist', { name: 'Physics topics' });
-    await expect(topics.getByRole('tab')).toHaveCount(5);
+    await expect(topics.getByRole('tab')).toHaveCount(6);
     await expect(page.getByRole('banner')).toContainText('Legacy Learner');
     await expect(page.getByRole('banner')).not.toContainText(/student|instructor|administrator/i);
     await topics.getByRole('tab', { name: 'Projectile Motion', exact: true }).click();
     const panel = page.getByRole('tabpanel', { name: 'Projectile Motion', exact: true });
     await panel.getByRole('tab', { name: 'Quiz', exact: true }).click();
-    await expect(panel.getByText(/At the highest point/)).toBeVisible();
+    await expect(panel.locator('.quiz-card h2')).toBeVisible();
+    await expect(panel.getByText('Question 1 of 5', { exact: false })).toBeVisible();
     expect(await page.evaluate((key) => localStorage.getItem(key), progressKey)).toBe(progressValue);
 
     await page.reload();
     await page.getByRole('button', { name: 'Login', exact: true }).click();
-    await expect(topics.getByRole('tab')).toHaveCount(5);
+    await expect(topics.getByRole('tab')).toHaveCount(6);
     await page.getByRole('button', { name: 'Log out', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Login', exact: true })).toBeVisible();
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('physics-motion-lab-users-v1')!)[0]);

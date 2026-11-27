@@ -19,7 +19,18 @@ export type User = {
 
 const USERS_KEY = 'physics-motion-lab-users-v1';
 const SESSION_KEY = 'physics-motion-lab-session-v1';
+// Working activity keys are shared by the local prototype; this identifies
+// whose snapshot they currently represent before copying them into an account.
+const PROGRESS_OWNER_KEY = 'physics-motion-lab-progress-owner-v1';
 const PROGRESS_PREFIXES = ['coordinate-', 'physics-motion-lab-'];
+const isProgressKey = (key: string) =>
+  PROGRESS_PREFIXES.some((prefix) => key.startsWith(prefix))
+  && ![USERS_KEY, SESSION_KEY, PROGRESS_OWNER_KEY].includes(key);
+
+function clearWorkingProgress() {
+  const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index));
+  keys.forEach((key) => { if (key && isProgressKey(key)) localStorage.removeItem(key); });
+}
 
 const readUsers = (): User[] => {
   try {
@@ -113,7 +124,7 @@ const validatePin = (pin: string) => {
   if (!/^\d{4}$/.test(pin)) throw new Error('PIN must contain exactly 4 numeric digits.');
 };
 export const currentUser = (): User | null => {
-  const session = localStorage.getItem(SESSION_KEY) ?? sessionStorage.getItem(SESSION_KEY);
+  const session = sessionStorage.getItem(SESSION_KEY) ?? localStorage.getItem(SESSION_KEY);
   if (!session) return null;
   const user = readUsers().find((item) => item.id === session && item.verified);
   return user ?? null;
@@ -126,8 +137,22 @@ export const currentUser = (): User | null => {
  */
 export const restoreAuthenticatedSession = (): User | null => {
   const user = currentUser();
-  if (user) restoreProgress(user);
-  return user;
+  if (!user) return null;
+  const owner = localStorage.getItem(PROGRESS_OWNER_KEY);
+  if (!owner) {
+    // Migrate a pre-ownership remembered session. Existing working values are
+    // its latest progress; fill only missing values from the saved snapshot.
+    Object.entries(user.progress).forEach(([key, value]) => {
+      if (isProgressKey(key) && typeof value === 'string' && localStorage.getItem(key) === null) localStorage.setItem(key, value);
+    });
+    localStorage.setItem(PROGRESS_OWNER_KEY, user.id);
+    syncProgress();
+  } else if (owner === user.id) {
+    // Keep newer working values when the page reloads before a legacy timer
+    // has copied them to the account snapshot.
+    syncProgress();
+  } else restoreProgress(user);
+  return currentUser();
 };
 
 export async function register(firstName: string, lastName: string, email: string, pin: string) {
@@ -159,12 +184,28 @@ export async function login(email: string, pin: string, remember: boolean) {
   const user = readUsers().find((item) => item.email === email.trim().toLowerCase());
   if (!user || user.pinHash !== await digest(pin)) throw new Error('Email or PIN is incorrect.');
   if (!user.verified) throw new Error('Verify your email before logging in.');
-  (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, user.id);
-  restoreProgress(user);
-  return user;
+  // Save the outgoing account before replacing its session and working keys.
+  // A remembered session must not override a later temporary login.
+  syncProgress();
+  const latestUser = readUsers().find((item) => item.id === user.id) ?? user;
+  localStorage.removeItem(SESSION_KEY);
+  sessionStorage.removeItem(SESSION_KEY);
+  (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, latestUser.id);
+  restoreProgress(latestUser);
+  return latestUser;
 }
 
-export const logout = () => { syncProgress(); localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); };
+export const logout = () => {
+  const actor = currentUser();
+  const owner = localStorage.getItem(PROGRESS_OWNER_KEY);
+  syncProgress();
+  localStorage.removeItem(SESSION_KEY);
+  sessionStorage.removeItem(SESSION_KEY);
+  if (!owner || owner === actor?.id) {
+    clearWorkingProgress();
+    localStorage.removeItem(PROGRESS_OWNER_KEY);
+  }
+};
 
 export function beginPinReset(email: string) {
   const users = readUsers();
@@ -188,12 +229,25 @@ export async function resetPin(token: string, pin: string) {
 
 export function syncProgress() {
   const actor = currentUser(); if (!actor) return;
+  const owner = localStorage.getItem(PROGRESS_OWNER_KEY);
+  // Another browser tab can change the shared working set. Never attribute
+  // that user's scores to this tab's still-active temporary session.
+  if (owner && owner !== actor.id) return;
   const users = readUsers(); const user = users.find((item) => item.id === actor.id); if (!user) return;
   const progress: Record<string, string> = {};
   for (let index = 0; index < localStorage.length; index += 1) {
-    const key = localStorage.key(index); if (key && PROGRESS_PREFIXES.some((prefix) => key.startsWith(prefix)) && key !== USERS_KEY && key !== SESSION_KEY) progress[key] = localStorage.getItem(key)!;
+    const key = localStorage.key(index);
+    if (key && isProgressKey(key)) progress[key] = localStorage.getItem(key)!;
   }
-  user.progress = progress; writeUsers(users);
+  user.progress = progress;
+  localStorage.setItem(PROGRESS_OWNER_KEY, actor.id);
+  writeUsers(users);
 }
 
-function restoreProgress(user: User) { Object.entries(user.progress).forEach(([key, value]) => localStorage.setItem(key, value)); }
+function restoreProgress(user: User) {
+  clearWorkingProgress();
+  Object.entries(user.progress).forEach(([key, value]) => {
+    if (isProgressKey(key) && typeof value === 'string') localStorage.setItem(key, value);
+  });
+  localStorage.setItem(PROGRESS_OWNER_KEY, user.id);
+}

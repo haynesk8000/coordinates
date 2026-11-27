@@ -1,3 +1,4 @@
+import { writeProgress } from '../progress/storage';
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import { buildQuestionBank } from '../quiz/questionBank';
@@ -151,7 +152,7 @@ export function QuizMode({ params, onReviewExplain, onTryWalkthrough }: Props) {
   const question = questions[index];
 
   useEffect(() => {
-    localStorage.setItem(storageKey, JSON.stringify(score));
+    writeProgress(storageKey, JSON.stringify(score));
   }, [score]);
 
   const submit = (correct: boolean, message: string) => {
@@ -200,7 +201,7 @@ export function QuizMode({ params, onReviewExplain, onTryWalkthrough }: Props) {
   const resetScore = () => {
     const fresh = emptyScore();
     setScore(fresh);
-    localStorage.setItem(storageKey, JSON.stringify(fresh));
+    writeProgress(storageKey, JSON.stringify(fresh));
   };
 
   return (

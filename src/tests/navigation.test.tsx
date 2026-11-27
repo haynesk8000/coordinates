@@ -9,10 +9,11 @@ const activeTopicPanel = () => within(screen.getByRole('tabpanel'));
 describe('application navigation', () => {
   beforeEach(() => window.localStorage.clear());
 
-  it('shows five top-level physics topics', () => {
+  it('shows five learning topics followed by My Progress', () => {
     renderAuthenticatedApp();
 
-    expect(topLevelTabs().getAllByRole('tab')).toHaveLength(5);
+    expect(topLevelTabs().getAllByRole('tab')).toHaveLength(6);
+    expect(topLevelTabs().getAllByRole('tab')[5]).toHaveTextContent('My Progress');
     expect(topLevelTabs().getByRole('tab', { name: 'Coordinate Systems' })).toHaveAttribute(
       'aria-selected',
       'true',
@@ -90,5 +91,17 @@ describe('application navigation', () => {
       'true',
     );
     expect(activeTopicPanel().getByRole('heading', { name: 'Projectile Motion Lab' })).toBeVisible();
+  });
+
+  it('includes My Progress in keyboard navigation and preserves learning state', () => {
+    renderAuthenticatedApp();
+    fireEvent.change(screen.getByLabelText('Coordinate preset'), { target: { value: '4' } });
+    fireEvent.keyDown(topLevelTabs().getByRole('tab', { name: 'Coordinate Systems' }), { key: 'End' });
+    expect(topLevelTabs().getByRole('tab', { name: 'My Progress' })).toHaveFocus();
+    expect(screen.getByRole('tabpanel', { name: 'My Progress' })).toBeVisible();
+    expect(activeTopicPanel().getByText('Test Administrator')).toBeVisible();
+    expect(activeTopicPanel().getByLabelText('Overall score')).toHaveTextContent('0%');
+    fireEvent.keyDown(topLevelTabs().getByRole('tab', { name: 'My Progress' }), { key: 'ArrowRight' });
+    expect(screen.getByLabelText('Coordinate preset')).toHaveValue('4');
   });
 });

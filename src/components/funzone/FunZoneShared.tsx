@@ -1,3 +1,4 @@
+import { writeProgress } from '../../progress/storage';
 import { useEffect, useState, type ReactNode } from 'react';
 import { CheckCircle2, Gamepad2, RefreshCw, Sparkles, XCircle } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -52,7 +53,7 @@ export function useFunZoneStats<GameId extends string>(storageKey: string, gameI
   });
 
   useEffect(() => {
-    localStorage.setItem(storageKey, JSON.stringify(allStats));
+    writeProgress(storageKey, JSON.stringify(allStats));
   }, [allStats, storageKey]);
 
   const recordResult = (gameId: GameId, correct: boolean) => {

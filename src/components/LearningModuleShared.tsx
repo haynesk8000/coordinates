@@ -1,3 +1,4 @@
+import { writeProgress } from '../progress/storage';
 import { useEffect, useState, type ReactNode } from 'react';
 import { CheckCircle2, Compass, FlaskConical, Gamepad2, GraduationCap, RotateCcw, XCircle } from 'lucide-react';
 import { ModeSwitcher, type Mode } from './ModeSwitcher';
@@ -127,7 +128,7 @@ export function ConceptQuiz({
   const question = attemptQuestions[index];
 
   useEffect(() => {
-    localStorage.setItem(storageKey, JSON.stringify(score));
+    writeProgress(storageKey, JSON.stringify(score));
   }, [score, storageKey]);
 
   const answer = (choice: string) => {
@@ -160,7 +161,7 @@ export function ConceptQuiz({
   const reset = () => {
     const fresh = emptyQuizScore();
     setScore(fresh);
-    localStorage.setItem(storageKey, JSON.stringify(fresh));
+    writeProgress(storageKey, JSON.stringify(fresh));
   };
 
   return (

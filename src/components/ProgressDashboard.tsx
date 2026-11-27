@@ -1,107 +1,49 @@
+import { useEffect, useState } from 'react';
 import { Award, Compass, Gamepad2, Trophy } from 'lucide-react';
-import { physicsTopics, type PhysicsTopic } from './TopicSwitcher';
+import { readProgressScores, formatPercentage } from '../progress/scoring';
+import { PROGRESS_UPDATED_EVENT } from '../progress/storage';
+import { physicsTopics } from './TopicSwitcher';
 
-type QuizScoreShape = { correct: number; attempts: number };
-type StatsRecord = Record<string, { correct: number; attempts: number }>;
-
-const readJson = <T,>(key: string): T | null => {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : null;
-  } catch {
-    return null;
-  }
-};
-
-const quizStorageKey = (topic: PhysicsTopic) =>
-  topic === 'coordinate-systems' ? 'coordinate-kinematics-quiz-score' : `physics-motion-lab-${topic}-score`;
-
-const funZoneStorageKey = (topic: PhysicsTopic) =>
-  topic === 'coordinate-systems' ? 'coordinate-funzone-stats-v1' : `physics-motion-lab-${topic}-funzone-v1`;
-
-const walkthroughTotals: Partial<Record<PhysicsTopic, number>> = {
-  'projectile-motion': 8,
-  'motion-diagrams': 8,
-  'relative-motion': 8,
-  'uniform-circular-motion': 8,
-};
-
-const readQuizScore = (topic: PhysicsTopic): QuizScoreShape => {
-  const saved = readJson<QuizScoreShape>(quizStorageKey(topic));
-  return { correct: saved?.correct ?? 0, attempts: saved?.attempts ?? 0 };
-};
-
-const readFunZonePoints = (topic: PhysicsTopic): { correct: number; attempts: number } => {
-  const saved = readJson<StatsRecord>(funZoneStorageKey(topic));
-  if (!saved) return { correct: 0, attempts: 0 };
-  const activities = topic === 'motion-diagrams'
-    ? ['oil-strike', 'rocket-rescue', 'acceleration-celebration'].map((id) => saved[id])
-    : topic === 'relative-motion'
-      ? ['river-rescue', 'sky-delivery', 'catch-train', 'space-docking', 'whose-motion'].map((id) => saved[id])
-      : Object.values(saved);
-  return activities.reduce(
-    (total, stats) => ({ correct: total.correct + (stats?.correct ?? 0), attempts: total.attempts + (stats?.attempts ?? 0) }),
-    { correct: 0, attempts: 0 },
-  );
-};
-
-const readWalkthroughCount = (): number => {
-  const saved = readJson<{ translation?: number[]; rotation?: number[] }>('coordinate-explorer-walkthrough-progress-v1');
-  return (saved?.translation?.length ?? 0) + (saved?.rotation?.length ?? 0);
-};
-
-const readTopicWalkthroughCount = (topic: PhysicsTopic): number => {
-  const saved = readJson<number[]>(`physics-motion-lab-${topic}-walkthrough-v1`);
-  return saved?.length ?? 0;
-};
-
-export function ProgressDashboard() {
-  const rows = physicsTopics.map((topic) => {
-    const quiz = readQuizScore(topic.id);
-    const fun = readFunZonePoints(topic.id);
-    const walkthrough = topic.id === 'coordinate-systems'
-      ? { done: readWalkthroughCount(), total: 20, label: 'Walkthrough tasks' }
-      : { done: readTopicWalkthroughCount(topic.id), total: walkthroughTotals[topic.id] ?? 0, label: 'Walkthrough steps' };
-    return { topic, quiz, fun, walkthrough };
-  });
-
-  const totalPoints = rows.reduce((total, row) => total + row.quiz.correct + row.fun.correct, 0);
-  const totalAttempts = rows.reduce((total, row) => total + row.quiz.attempts + row.fun.attempts, 0);
-  const topicsStarted = rows.filter((row) => row.quiz.attempts > 0 || row.fun.attempts > 0 || row.walkthrough.done > 0).length;
+export function ProgressDashboard({ userName }: { userName: string }) {
+  const [scores, setScores] = useState(() => readProgressScores(localStorage));
+  useEffect(() => {
+    const refresh = () => setScores(readProgressScores(localStorage));
+    refresh();
+    window.addEventListener(PROGRESS_UPDATED_EVENT, refresh);
+    window.addEventListener('storage', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.removeEventListener(PROGRESS_UPDATED_EVENT, refresh);
+      window.removeEventListener('storage', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
 
   return (
     <section className="panel progress-dashboard" aria-labelledby="progress-dashboard-heading">
-      <div className="panel-title">
-        <Trophy aria-hidden="true" size={20} />
-        <h2 id="progress-dashboard-heading">My Progress</h2>
-      </div>
+      <div className="panel-title"><Trophy aria-hidden="true" size={20} /><h2 id="progress-dashboard-heading">My Progress</h2></div>
       <div className="progress-summary">
-        <div><strong>{totalPoints}</strong><span>Total points</span></div>
-        <div><strong>{totalAttempts}</strong><span>Total attempts</span></div>
-        <div><strong>{topicsStarted} of {rows.length}</strong><span>Topics started</span></div>
+        <div><strong className="progress-user-name">{userName}</strong><span>Your learning progress</span></div>
+        <div><strong aria-label="Overall score">{formatPercentage(scores.percentage)}</strong><span>Overall score</span></div>
       </div>
+      <p>Each learning tab contributes 20% of your overall score. Every scored activity has equal weight within its tab; unstarted activities count as 0%.</p>
       <div className="progress-grid">
-        {rows.map(({ topic, quiz, fun, walkthrough }) => (
-          <article key={topic.id} className="progress-card" data-topic={topic.id}>
+        {scores.topics.map(({ id, activities, percentage }) => {
+          const topic = physicsTopics.find(item => item.id === id)!;
+          return <article key={id} className="progress-card" data-topic={id}>
             <h3>{topic.label}</h3>
-            <dl>
-              <div>
-                <dt><Award aria-hidden="true" size={15} /> Quiz</dt>
-                <dd>{quiz.correct}/{quiz.attempts || 0}</dd>
-              </div>
-              <div>
-                <dt><Gamepad2 aria-hidden="true" size={15} /> Fun Zone</dt>
-                <dd>{fun.correct} pts{fun.attempts > 0 ? ` (${fun.attempts} tries)` : ''}</dd>
-              </div>
-              <div>
-                <dt><Compass aria-hidden="true" size={15} /> {walkthrough.label}</dt>
-                <dd>{walkthrough.done}/{walkthrough.total}</dd>
-              </div>
-            </dl>
-          </article>
-        ))}
+            <p className="progress-topic-score">Tab score: <strong aria-label={`${topic.label} score`}>{formatPercentage(percentage)}</strong></p>
+            <dl>{activities.map(activity => {
+              const Icon = activity.rule.kind === 'completion' ? Compass : activity.rule.gameId ? Gamepad2 : Award;
+              return <div key={activity.id} data-activity={activity.id}>
+                <dt><Icon aria-hidden="true" size={15} /> {activity.label}</dt>
+                <dd aria-label={`${activity.label} score`}>{formatPercentage(activity.percentage)}</dd>
+              </div>;
+            })}</dl>
+          </article>;
+        })}
       </div>
-      <p className="history-note">Progress is saved per browser. Visit each topic's Quiz and Fun Zone to build up your score.</p>
+      <p className="history-note">Walkthroughs earn 100% when all steps are complete. Quizzes and games use correct answers or successful attempts divided by total attempts. Scores are rounded only for display. Your progress is saved to your account in this browser.</p>
     </section>
   );
 }

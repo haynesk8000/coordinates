@@ -1,3 +1,4 @@
+import { writeProgress } from '../../progress/storage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Crosshair, RotateCcw, Target } from 'lucide-react';
 import targetHitSoundUrl from '../../../explosion.mp3?url';
@@ -259,7 +260,7 @@ export function CannonGame({ stats, override, onResult }: ActivityProps) {
         setBestAttempts((current) => {
           const next = current === null || totalAttempts < current ? totalAttempts : current;
           try {
-            localStorage.setItem(BEST_KEY, JSON.stringify(next));
+            writeProgress(BEST_KEY, JSON.stringify(next));
           } catch {
             // Best score remains available for this session when storage is unavailable.
           }
@@ -268,7 +269,7 @@ export function CannonGame({ stats, override, onResult }: ActivityProps) {
         setRoundStats((current) => {
           const next = { roundsWon: current.roundsWon + 1, totalAttempts: current.totalAttempts + totalAttempts };
           try {
-            localStorage.setItem(ROUNDS_KEY, JSON.stringify(next));
+            writeProgress(ROUNDS_KEY, JSON.stringify(next));
           } catch {
             // Round stats remain available for this session when storage is unavailable.
           }

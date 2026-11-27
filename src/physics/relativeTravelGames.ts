@@ -1,4 +1,3 @@
-export type TravelKind = 'river' | 'sky';
 export type TravelChallenge = {
   distance: number;
   targetX: number;
@@ -38,20 +37,3 @@ export const riverChallenges: TravelChallenge[] = [
   challenge(100, 9, 2.8, 0, 6, -35),
   challenge(110, 7, 3.4, 0, 7, -45),
 ];
-export const skyChallenges: TravelChallenge[] = [
-  challenge(700, 110, 0, 12, 70, 0),
-  challenge(800, 90, 0, -15, 70, 0),
-  challenge(900, 70, 18, 0, 75, -15),
-  challenge(1000, 55, -22, -12, 80, 20),
-  challenge(1100, 40, 28, 15, 85, -25),
-];
-
-export function landingPrediction(attempt: TravelAttempt, targetX: number, tolerance: number) {
-  if (!attempt.reachesLine) return 'no-crossing';
-  if (Math.abs(attempt.landingX - targetX) <= tolerance) return 'inside';
-  return attempt.landingX < targetX ? 'upstream' : 'downstream';
-}
-export function trackPrediction(attempt: TravelAttempt) {
-  if (Math.abs(attempt.groundX) < 0.05) return 'north';
-  return attempt.groundX < 0 ? 'west' : 'east';
-}

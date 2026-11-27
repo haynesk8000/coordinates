@@ -13,6 +13,8 @@ Own identity, credentials, sessions, roles, and access-control design.
 
 **CURRENT:** `src/auth/authStore.ts`, `src/components/AuthScreen.tsx`, and the authentication gate in `src/App.tsx`. All accounts receive the student experience; legacy roles normalize to student on read and legacy instructor fields are ignored. Instructor selection and role-management dashboards/mutations are removed. The current SHA-256 client PIN hashing, local verification preview, and local tokens are development-only.
 
+**CURRENT:** Activity writes immediately copy browser working progress into the active user's snapshot through `progress/storage.ts`. Account switching saves the outgoing snapshot and replaces working records with the incoming user's records. A local ownership marker prevents copying a foreign working set into an account; authentication and ownership keys are excluded from snapshots. Resuming the same account preserves newer working values. Legacy remembered sessions without an ownership marker adopt their existing working records when explicitly resumed.
+
 ## Boundaries
 
 Do not represent client-side role checks as secure authorization. Never expose secrets, plaintext passwords/PINs, hashes, or tokens. Coordinate account persistence with Database and endpoint behavior with Backend.

@@ -20,7 +20,7 @@ Do not change a tab's educational answers or physics without its tab agent and P
 
 ## Existing architecture
 
-**CURRENT:** Scores/attempts and walkthrough completion are browser-local and dashboard totals read known storage keys. They are not secure, centrally synchronized, or authoritative.
+**CURRENT:** My Progress is the sixth main tab. `src/progress` defines active scored activities and computes their percentages: quiz/game accuracy, binary walkthrough completion, unstarted 0%. Activities have equal topic weight; the five topics each contribute 20% overall. Removed activities are excluded. `storage.ts` immediately snapshots writes to the current user and emits live-update events. Authentication maintains an owner marker and restores per-user snapshots when switching accounts. These browser-local scores are not secure, centrally synchronized, or authoritative.
 
 ## Future architecture and coordination
 

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CatchTrainGame, SpaceDockingGame } from '../components/funzone/RelativeTrainDockGames';
+import { CatchTruckGame } from '../components/funzone/RelativeTrainDockGames';
 
 let nextFrame: FrameRequestCallback | undefined;
 function tick(milliseconds: number) {
@@ -13,14 +13,16 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe('train and spacecraft challenge accounting', () => {
-  it('awards a train package only once and preserves credit during Replay', () => {
+describe('truck challenge accounting', () => {
+  it('awards a truck package only once and preserves credit during Replay', () => {
     const onSuccess = vi.fn();
     const onFailure = vi.fn();
-    render(<CatchTrainGame onSuccess={onSuccess} onFailure={onFailure} />);
+    render(<CatchTruckGame onSuccess={onSuccess} onFailure={onFailure} />);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(screen.queryByLabelText('Predict the initial separation')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Run' })).toBeEnabled();
+    expect(screen.getByRole('heading', { name: 'Catch That Truck!' })).toBeInTheDocument();
     fireEvent.change(screen.getByRole('slider'), { target: { value: '6' } });
-    fireEvent.change(screen.getByLabelText('Predict the initial separation'), { target: { value: 'Approach' } });
     fireEvent.click(screen.getByRole('button', { name: 'Run' }));
     tick(0); tick(2500);
     fireEvent.click(screen.getByRole('button', { name: 'Transfer' }));
@@ -31,21 +33,26 @@ describe('train and spacecraft challenge accounting', () => {
     expect(onFailure).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Next Challenge' })).toBeVisible();
   });
-  it('requires velocity matching at the docking position and prevents duplicate failed clicks', () => {
+  it('runs without a prediction and lets an unchanged gap be corrected on retry', () => {
     const onSuccess = vi.fn();
     const onFailure = vi.fn();
-    render(<SpaceDockingGame onSuccess={onSuccess} onFailure={onFailure} />);
+    render(<CatchTruckGame onSuccess={onSuccess} onFailure={onFailure} />);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-    fireEvent.change(screen.getByRole('slider'), { target: { value: '4' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Approach' }));
-    tick(0); tick(1750);
-    fireEvent.click(screen.getByRole('button', { name: 'Dock' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Dock' }));
+    expect(screen.getAllByRole('combobox')).toHaveLength(1);
+    expect(screen.getByLabelText('Ride Along')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+    tick(0); tick(3750);
+    expect(screen.getByText(/Equal velocities keep a nonzero gap unchanged/)).toBeInTheDocument();
     expect(onFailure).toHaveBeenCalledTimes(1);
-    expect(onSuccess).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByRole('slider'), { target: { value: '1' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Dock' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Adjust and Retry' }));
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '6' } });
+    fireEvent.change(screen.getByLabelText('Ride Along'), { target: { value: 'A' } });
+    expect(screen.getByRole('img', { name: /Trucks in A frame/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+    tick(4000); tick(6500);
+    fireEvent.click(screen.getByRole('button', { name: 'Transfer' }));
     expect(onSuccess).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Dock' })).toBeDisabled();
+    expect(onFailure).toHaveBeenCalledTimes(1);
   });
+
 });

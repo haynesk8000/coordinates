@@ -2399,3 +2399,16 @@ textarea {
 .rm-game > *, .rm-feedback > * { min-width: 0; max-width: 100%; }
 .rm-feedback { min-width: 0; overflow-wrap: anywhere; }
 .rm-game .math-inline { display: block; }
+
+/* Sixth main tab: account summary and equal-weight activity percentages. */
+.progress-dashboard .progress-summary { grid-template-columns: minmax(0, 1fr) minmax(10rem, .65fr); margin-block: 1.3rem; }
+.progress-dashboard .progress-user-name { font-size: clamp(1.35rem, 4vw, 2rem); overflow-wrap: anywhere; }
+.progress-dashboard .progress-summary [aria-label="Overall score"] { font-size: clamp(2.3rem, 7vw, 3.8rem); color: #6744a2; }
+.progress-dashboard > p { line-height: 1.65; }
+.progress-dashboard .progress-topic-score { margin: .5rem 0 1rem; font-size: 1.1rem; color: #4a396a; }
+.progress-dashboard .progress-card { min-width: 0; }
+.progress-dashboard .progress-card dl > div { gap: .75rem; align-items: baseline; }
+.progress-dashboard .progress-card dt { min-width: 0; overflow-wrap: anywhere; }
+.progress-dashboard .progress-card dt svg { flex-shrink: 0; }
+.progress-dashboard .progress-card dd { flex-shrink: 0; margin: 0; font-weight: 700; }
+@media (max-width: 540px) { .progress-dashboard .progress-summary { grid-template-columns: minmax(0, 1fr); } }
