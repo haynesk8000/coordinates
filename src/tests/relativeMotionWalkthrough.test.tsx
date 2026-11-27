@@ -53,4 +53,37 @@ describe('Relative Motion walkthrough frame equation', () => {
     expect(dialog.getByRole('heading', { name: 'Check: The Frame Equation' })).toBeVisible();
     expect(dialog.getByRole('button', { name: 'Next' })).toBeEnabled();
   });
+
+  it('requires a 3 m/s current before the boat-speed task can complete', () => {
+    localStorage.setItem(storageKey, JSON.stringify([0, 1, 2, 3, 4, 5]));
+    render(<RelativeMotionModule />);
+    const current = screen.getByRole('slider', { name: 'Current speed' });
+    const boat = screen.getByRole('slider', { name: 'Boat speed through water' });
+    // Step 5 leaves the current at zero; Step 7 must explicitly restore it.
+    fireEvent.change(current, { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue walkthrough' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByText('Relative Motion · Step 7 of 8')).toBeVisible();
+    const instructions = dialog.getAllByRole('listitem');
+    expect(instructions[0]).toHaveTextContent('Set Current speed to 3 m/s.');
+    expect(instructions[1]).toHaveTextContent('Raise Boat speed through water well above Current speed.');
+    expect(dialog.getByRole('button', { name: 'Next' })).toBeDisabled();
+
+    fireEvent.change(boat, { target: { value: '8' } });
+    expect(dialog.getByRole('button', { name: 'Next' })).toBeDisabled();
+    fireEvent.change(current, { target: { value: '2' } });
+    expect(dialog.getByRole('button', { name: 'Next' })).toBeDisabled();
+    expect(JSON.parse(localStorage.getItem(storageKey)!)).not.toContain(6);
+
+    fireEvent.change(boat, { target: { value: '4.4' } });
+    fireEvent.change(current, { target: { value: '3' } });
+    expect(dialog.getByRole('button', { name: 'Next' })).toBeDisabled();
+    expect(JSON.parse(localStorage.getItem(storageKey)!)).not.toContain(6);
+    fireEvent.change(boat, { target: { value: '4.5' } });
+    expect(dialog.getByText('Task complete — nice work.')).toBeVisible();
+    expect(dialog.getByRole('button', { name: 'Next' })).toBeEnabled();
+    expect(JSON.parse(localStorage.getItem(storageKey)!)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    fireEvent.click(dialog.getByRole('button', { name: 'Next' }));
+    expect(dialog.getByRole('heading', { name: 'Mastery Check' })).toBeVisible();
+  });
 });

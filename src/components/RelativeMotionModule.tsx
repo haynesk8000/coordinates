@@ -108,11 +108,11 @@ function RelativeExplore({ inputs, onInputsChange, progress, onProgressChange }:
     {
       type: 'task',
       title: 'Let the Boat Dominate the Current',
-      instructions: ['Raise Boat speed through water well above Current speed.', 'Notice how little the current now affects the ground path.'],
-      hint: 'Try a Boat speed at least 1.5 times the Current speed.',
+      instructions: ['Set Current speed to 3 m/s.', 'Raise Boat speed through water well above Current speed.', 'Notice how little the current now affects the ground path.'],
+      hint: 'Set Current speed to 3 m/s, then raise Boat speed through water to at least 4.5 m/s (1.5 times the Current speed).',
       observation: 'When the boat is much faster than the current, the current has only a small effect on the overall path — similar to a fast airplane crossing a mild wind.',
       explanation: "The current's contribution to the ground velocity has a fixed size. As the boat's own speed grows, that fixed contribution becomes a smaller fraction of the total, so its relative effect shrinks.",
-      complete: inputs.boatSpeed >= inputs.currentSpeed * 1.5 && inputs.currentSpeed > 0,
+      complete: inputs.currentSpeed === 3 && inputs.boatSpeed >= inputs.currentSpeed * 1.5,
     },
     {
       type: 'check',
