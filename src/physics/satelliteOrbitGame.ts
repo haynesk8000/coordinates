@@ -150,3 +150,34 @@ export function calculateOrbitalSpeed({ mass, radius, radiusUnit, planetRadius }
     return { ok: true, speedMps, speedMph, orbitalRadius };
   } catch { return { ok: false, error: 'These values are outside the supported numeric range.' }; }
 }
+
+export type IllustrativeSpiralInput = {
+  orbitalRadius: number;
+  progress: number;
+  direction: 1 | -1;
+  /** World-space radius beyond the visible diagram, including spacecraft size. */
+  exitRadius: number;
+};
+/** A teaching illustration, not a trajectory integrated under gravity.
+ * Over two revolutions the radius grows smoothly from orbitalRadius to
+ * exitRadius. Zero initial radial derivative joins the starting tangent.
+ * x/y use physical coordinates (+y up); angle faces the SVG path tangent.
+ */
+export function illustrativeOutwardSpiral({ orbitalRadius, progress, direction, exitRadius }: IllustrativeSpiralInput): { x: number; y: number; angle: number } {
+  positiveFinite(orbitalRadius, 'Initial orbital radius');
+  positiveFinite(exitRadius, 'Illustration exit radius');
+  if (exitRadius <= orbitalRadius) throw new RangeError('Illustration exit radius must exceed the initial orbital radius.');
+  if (!Number.isFinite(progress)) throw new RangeError('Illustration progress must be finite.');
+  if (direction !== 1 && direction !== -1) throw new RangeError('Illustration direction must be 1 or -1.');
+  const fraction = Math.max(0, Math.min(1, progress));
+  const growth = Math.log(positiveFinite(exitRadius / orbitalRadius, 'Illustration radius ratio'));
+  const radius = fraction === 1 ? exitRadius : orbitalRadius * Math.exp(growth * fraction ** 2);
+  const angularRate = direction * 4 * Math.PI;
+  const theta = angularRate * fraction;
+  const radialRate = 2 * growth * fraction;
+  return {
+    x: radius * Math.cos(theta),
+    y: radius * Math.sin(theta),
+    angle: -(theta + Math.atan2(angularRate, radialRate)) * 180 / Math.PI,
+  };
+}

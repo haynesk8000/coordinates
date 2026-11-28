@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { MathBlock } from '../MathBlock';
 import type { CircularGameProps } from './CircularGameShared';
 import { planetImages, planetImageFrames } from '../../data/planetImages';
-import { GRAVITATIONAL_CONSTANT, calculateOrbitalSpeed, circularSpeed, evaluateOrbitalAnswer, getOrbitalChallenge, planetOptions, planets, syncFeasibility, type PlanetId } from '../../physics/satelliteOrbitGame';
+import { GRAVITATIONAL_CONSTANT, calculateOrbitalSpeed, circularSpeed, evaluateOrbitalAnswer, getOrbitalChallenge, illustrativeOutwardSpiral, planetOptions, planets, syncFeasibility, type PlanetId } from '../../physics/satelliteOrbitGame';
 
 type Props = CircularGameProps & { selectedPlanet?: PlanetId; onPlanetChange?: (planet: PlanetId) => void };
 type CalculatorResult = ReturnType<typeof calculateOrbitalSpeed>;
@@ -22,7 +22,7 @@ export function SatelliteOrbitGame({ completed, onComplete, active = true, selec
   const [started, setStarted] = useState(false);
   const [answer, setAnswer] = useState('');
   const [mass, setMass] = useState(() => planet.mass.toExponential(5));
-  const [radius, setRadius] = useState(() => challenge ? String(challenge.orbitalRadius / 1000) : '');
+  const [radius, setRadius] = useState('');
   const [radiusUnit, setRadiusUnit] = useState<'km' | 'm'>('km');
   const [calculation, setCalculation] = useState<CalculatorResult | null>(null);
   const [result, setResult] = useState<AnswerResult | null>(null);
@@ -42,7 +42,7 @@ export function SatelliteOrbitGame({ completed, onComplete, active = true, selec
 
   useEffect(() => {
     setPlaying(false); clock.current = 0; setElapsed(0); setResult(null); setAnswer('');
-    setMass(planet.mass.toExponential(5)); setRadius(challenge ? String(challenge.orbitalRadius / 1000) : '');
+    setMass(planet.mass.toExponential(5)); setRadius('');
     setRadiusUnit('km'); setCalculation(null); setZoom(1); setHint(false); setSyncExplanation(false);
   }, [challenge, planet]);
 
@@ -101,8 +101,7 @@ export function SatelliteOrbitGame({ completed, onComplete, active = true, selec
       return { x: r * Math.cos(direction * 2 * Math.PI * f), y: r * Math.sin(direction * 2 * Math.PI * f), angle: -direction * 360 * f - direction * 90 };
     }
     if (result?.status === 'high') {
-      const f = Math.min(1, fraction);
-      return { x: orbitalRadius * (1 + .5 * f * f), y: direction * orbitalRadius * 3 * f, angle: -direction * 90 };
+      return illustrativeOutwardSpiral({ orbitalRadius, progress: fraction, direction, exitRadius: Math.max(orbitalRadius * 1.1, (Math.hypot(300, 260) + 30) / (210 * .25 / fitRadius)) });
     }
     const angle = direction * 2 * Math.PI * fraction;
     return { x: orbitalRadius * Math.cos(angle), y: orbitalRadius * Math.sin(angle), angle: -angle * 180 / Math.PI - direction * 90 };
@@ -113,6 +112,7 @@ export function SatelliteOrbitGame({ completed, onComplete, active = true, selec
     const sample = point(trailStart + (elapsed - trailStart) * index / 120);
     return `${index ? 'L' : 'M'}${300 + sample.x * scale},${260 - sample.y * scale}`;
   }).join(' ') : '';
+  const calculatorValidation = calculateOrbitalSpeed({ mass, radius, radiusUnit, planetRadius: planet.radius });
   const actualSpeed = challenge ? circularSpeed(planet.mass, challenge.orbitalRadius) : 0;
   const fullCompletion = [0, 1, 2, 3, 4].every(id => done.includes(id));
 
@@ -138,21 +138,22 @@ export function SatelliteOrbitGame({ completed, onComplete, active = true, selec
         {challenge.synchronous && <div><p>Sidereal rotation period: {number(planet.siderealPeriod)} s ({number(planet.siderealPeriod / 3600, 3)} hours). The synchronous orbital period must match this; {direction < 0 ? 'this planet rotates retrograde, so the displayed synchronous orbit also runs retrograde.' : 'the displayed orbit follows the planet’s rotation.'}</p><button type="button" onClick={() => setSyncExplanation(value => !value)}>{syncExplanation ? 'Hide synchronous-radius explanation' : 'How is synchronous radius calculated?'}</button>{syncExplanation && <div className="cm-hint"><MathBlock block expression={String.raw`r_{\mathrm{sync}}=\sqrt[3]{\frac{GM T_{\mathrm{sid}}^2}{4\pi^2}}`} /><p>Set circular orbital period equal to the sidereal rotation period. The radius must lie above the surface, inside the planet’s stable orbital region, and outside obstructing dense rings.</p></div>}</div>}
         <section className="cm-calculator" aria-labelledby="orbital-calculator-title">
           <h4 id="orbital-calculator-title">Orbital speed calculator</h4>
-          <p>Enter the orbital radius from the planet’s center, not just R or altitude h. Scientific notation such as 5.972e24 is accepted. Review the result, then type your answer separately.</p>
+          <p id="orbital-radius-description">Enter the orbital radius from the planet’s center, not just R or altitude h. Scientific notation such as 5.972e24 is accepted. Review the result, then type your answer separately.</p>
           <div className="cm-controls">
             <label>Planet mass M (kg)<input aria-label="Calculator planet mass (kg)" type="text" value={mass} onChange={event => { setMass(event.target.value); setCalculation(null); }} /></label>
-            <label>Orbital radius r<input aria-label="Calculator orbital radius" type="text" inputMode="decimal" value={radius} onChange={event => { setRadius(event.target.value); setCalculation(null); }} /></label>
+            <label>Orbital radius r ({radiusUnit})<input aria-label="Calculator orbital radius" aria-describedby="orbital-radius-description" type="text" inputMode="decimal" value={radius} onChange={event => { setRadius(event.target.value); setCalculation(null); }} /></label>
             <label>Radius units<select aria-label="Calculator radius unit" value={radiusUnit} onChange={event => changeRadiusUnit(event.target.value as 'km' | 'm')}><option value="km">Kilometers (km)</option><option value="m">Meters (m)</option></select></label>
             <label>Gravitational constant G (m³ kg⁻¹ s⁻²)<input aria-label="Gravitational constant" type="text" readOnly value={GRAVITATIONAL_CONSTANT.toExponential(5)} /></label>
           </div>
-          <button type="button" onClick={() => setCalculation(calculateOrbitalSpeed({ mass, radius, radiusUnit, planetRadius: planet.radius }))}>Calculate Speed</button>
+          <button type="button" disabled={!calculatorValidation.ok} onClick={() => setCalculation(calculateOrbitalSpeed({ mass, radius, radiusUnit, planetRadius: planet.radius }))}>Calculate Speed</button>
+          {radius.trim() && !calculatorValidation.ok && <p role="alert">{calculatorValidation.error}</p>}
           {calculation && (calculation.ok ? <div className="cm-calculator-result" role="status"><p>Calculated speed: <output aria-label="Calculated speed in meters per second">{number(calculation.speedMps, 3)} m/s</output></p><p><output aria-label="Calculated speed in miles per hour">{number(calculation.speedMph, 3)} mph</output></p><p>This calculator result has not been submitted as your answer.</p></div> : <p role="alert">{calculation.error}</p>)}
         </section>
         <div className="cm-controls"><label>Orbital speed answer (m/s)<input aria-label="Orbital speed answer (m/s)" type="number" min="0" step="any" value={answer} disabled={!!result && result.status !== 'invalid'} onChange={event => { setAnswer(event.target.value); if (result?.status === 'invalid') setResult(null); }} /></label><button type="button" onClick={launch} disabled={!!result && result.status !== 'invalid'}>Launch / Check Orbit</button><button type="button" onClick={() => setHint(value => !value)}>{hint ? 'Hide calculation hint' : 'Calculation hint'}</button>{result && result.status !== 'invalid' && <><button type="button" onClick={resetAttempt}>Retry</button><button type="button" onClick={replay}>Replay</button></>}{done.includes(round) && round < 4 && <button type="button" onClick={next}>Next Challenge</button>}</div>
         <p>Answer tolerance: ±{number(challenge.tolerance * 100)}% of the calculated circular speed, allowing reasonable rounding. Keep the answer in m/s.</p>
         {hint && <div className="cm-hint"><MathBlock block expression={`v_c=\\sqrt{\\frac{(${scientific(GRAVITATIONAL_CONSTANT)})(${scientific(planet.mass)})}{${scientific(challenge.orbitalRadius)}}}`} /><p>Convert r from kilometers to meters before substitution. Take the square root only after calculating GM/r; the calculator is available to check your arithmetic.</p></div>}
         {result && <div className="cm-feedback" role={result.status === 'invalid' ? 'alert' : 'status'}>
-          {result.status === 'invalid' ? <p>{result.error ?? 'Enter a finite positive speed in m/s.'}</p> : result.status === 'correct' ? <><p>Correct speed! Your rounded answer is accepted. The spacecraft follows the target circle at the calculated circular speed {number(actualSpeed, 3)} m/s.</p><p>{done.includes(round) ? 'Challenge complete. The orbit continues until you advance, retry, or leave the activity.' : 'Observe one full target revolution to complete this challenge.'} Replay never awards duplicate credit.</p></> : <><p>{result.status === 'low' ? 'Speed too low. The inward spiral is an illustrative failure animation.' : 'Speed too high. The outward departure is an illustrative failure animation.'}</p><p>These failure paths are illustrations, not integrated gravitational trajectories. An incorrect circular speed can produce an elliptical orbit. Exceeding circular speed does not automatically mean escape.</p></>}
+          {result.status === 'invalid' ? <p>{result.error ?? 'Enter a finite positive speed in m/s.'}</p> : result.status === 'correct' ? <><p>Correct speed! Your rounded answer is accepted. The spacecraft follows the target circle at the calculated circular speed {number(actualSpeed, 3)} m/s.</p><p>{done.includes(round) ? 'Challenge complete. The orbit continues until you advance, retry, or leave the activity.' : 'Observe one full target revolution to complete this challenge.'} Replay never awards duplicate credit.</p></> : <><p>{result.status === 'low' ? 'Speed too low. The inward spiral is an illustrative failure animation.' : 'Speed too high. The outward spiral is an illustrative failure animation.'}</p><p>These failure paths are illustrations, not integrated gravitational trajectories. An incorrect circular speed can produce an elliptical orbit. Exceeding circular speed does not automatically mean escape.</p></>}
         </div>}
         <div className="cm-controls" role="group" aria-label="Orbital diagram zoom"><button type="button" onClick={() => setZoom(value => Math.min(16, value * 1.6))} disabled={zoom >= 16}>Zoom in</button><button type="button" onClick={() => setZoom(value => Math.max(.25, value / 1.6))} disabled={zoom <= .25}>Zoom out</button><button type="button" onClick={() => setZoom(1)}>Fit planet and orbit</button></div>
         <p>Scale: {number(zoom * 100, 0)}% of fit view. Planet and target orbit always share the same scale; r/R = {number(challenge.orbitalRadius / planet.radius, 4)}.{zoom > 1 && ' Zoomed geometry may extend beyond the diagram; use Fit planet and orbit to show both.'}</p>

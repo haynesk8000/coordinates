@@ -70,6 +70,18 @@ test('Orbital Challenge unlocks Earth then Mars, blocks impossible synchronous c
       await selector.selectOption('mars');
     }
     const challenge = getOrbitalChallenge(round, 'mars')!;
+    const radiusInput = page.getByLabel('Calculator orbital radius', { exact: true });
+    const calculate = page.getByRole('button', { name: 'Calculate Speed', exact: true });
+    await expect(radiusInput).toHaveValue('');
+    await expect(calculate).toBeDisabled();
+    const radiusFact = page.locator('.cm-orbital-facts > div').filter({ has: page.getByText('Orbital radius r = R + h: center to spacecraft', { exact: true }) });
+    const expectedRadiusFact = `${(challenge.orbitalRadius / 1000).toLocaleString('en-US', { maximumFractionDigits: 3 })} km`;
+    await expect(radiusFact.locator('dd')).toHaveText(expectedRadiusFact);
+    await radiusInput.fill(String(challenge.orbitalRadius / 1000));
+    await expect(calculate).toBeEnabled();
+    await calculate.click();
+    await expect(page.getByLabel('Calculated speed in meters per second', { exact: true })).toBeVisible();
+    await expect(radiusFact.locator('dd')).toHaveText(expectedRadiusFact);
     await expect(page.getByText(challenge.title, { exact: false }).first()).toBeVisible();
     await expect(page.getByTestId('orbital-planet-image')).toHaveAttribute('aria-label', `${challenge.planet.name} image`);
     await page.getByRole('button', { name: 'Fit planet and orbit', exact: true }).click();
@@ -144,15 +156,19 @@ test('Orbital calculator uses SI conversion, validates inputs, and labels illust
   const unit = page.getByRole('combobox', { name: 'Calculator radius unit', exact: true });
   const calculate = page.getByRole('button', { name: 'Calculate Speed', exact: true });
   await expect(page.getByLabel('Gravitational constant', { exact: true })).toHaveAttribute('readonly', '');
+  await expect(radius).toHaveValue('');
+  await expect(calculate).toBeDisabled();
+  await radius.fill(String(challenge.orbitalRadius / 1000));
   for (const invalid of ['', '-1', '0']) {
-    await mass.fill(invalid); await calculate.click();
-    await expect(page.getByRole('alert')).toHaveText(/positive|missing|enter.*mass|required/i);
+    await mass.fill(invalid);
+    await expect(calculate).toBeDisabled();
   }
   await mass.fill(planets.earth.mass.toExponential());
   await unit.selectOption('km');
-  await radius.fill(String(planets.earth.radius / 1000 - 1));
-  await calculate.click();
-  await expect(page.getByRole('alert')).toHaveText(/surface|planet.*radius/i);
+  for (const invalid of ['', '0', '-1', 'not-a-radius', String(planets.earth.radius / 1000 - 1), String(planets.earth.radius / 1000)]) {
+    await radius.fill(invalid);
+    await expect(calculate).toBeDisabled();
+  }
   await radius.fill(String(challenge.orbitalRadius / 1000));
   const originalAnswer = await answer(page).inputValue();
   await calculate.click();
@@ -162,6 +178,13 @@ test('Orbital calculator uses SI conversion, validates inputs, and labels illust
   const numeric = async (label: typeof mps) => Number((await label.innerText()).replaceAll(',', '').match(/[\d.]+/)![0]);
   expect(await numeric(mps)).toBeCloseTo(expectedSpeed, 0);
   expect(await numeric(mph)).toBeCloseTo(expectedSpeed / .44704, 0);
+  expect(await answer(page).inputValue()).toBe(originalAnswer);
+  const radiusFact = page.locator('.cm-orbital-facts > div').filter({ has: page.getByText('Orbital radius r = R + h: center to spacecraft', { exact: true }) }).locator('dd');
+  const requiredRadiusText = await radiusFact.innerText();
+  await radius.fill(String(challenge.orbitalRadius * 1.44 / 1000));
+  await calculate.click();
+  expect(await numeric(mps)).toBeCloseTo(expectedSpeed / 1.2, 0);
+  await expect(radiusFact).toHaveText(requiredRadiusText);
   expect(await answer(page).inputValue()).toBe(originalAnswer);
   await unit.selectOption('m');
   await radius.fill(challenge.orbitalRadius.toExponential());
@@ -173,18 +196,39 @@ test('Orbital calculator uses SI conversion, validates inputs, and labels illust
   await page.getByRole('button', { name: 'Zoom out', exact: true }).click();
   await page.getByRole('button', { name: 'Fit planet and orbit', exact: true }).click();
   await assertScale(page, challenge.orbitalRadius / challenge.planet.radius);
-  for (const multiplier of [.5, 1.3]) {
-    await answer(page).fill(String(expectedSpeed * multiplier)); await launch(page).click();
-    await expect(page.getByText(multiplier < 1 ? /too low/i : /too high/i).last()).toBeVisible();
+  for (const attempt of [{ multiplier: .5, zoomOut: false }, { multiplier: 1.3, zoomOut: false }, { multiplier: 1.3, zoomOut: true }]) {
+    if (attempt.zoomOut) {
+      const zoomOut = page.getByRole('button', { name: 'Zoom out', exact: true });
+      for (let click = 0; click < 8 && !(await zoomOut.isDisabled()); click++) await zoomOut.click();
+      await expect(zoomOut).toBeDisabled();
+    }
+    await answer(page).fill(String(expectedSpeed * attempt.multiplier)); await launch(page).click();
+    await expect(page.getByText(attempt.multiplier < 1 ? /too low/i : /too high/i).last()).toBeVisible();
     await expect(page.getByText(/illustrative/i).last()).toBeVisible();
     await expect(page.getByText(/elliptical/i).last()).toBeVisible();
-    const distance = () => page.getByTestId('orbital-spacecraft').evaluate((spacecraft) => {
+    const point = () => page.getByTestId('orbital-spacecraft').evaluate((spacecraft) => {
       const coordinate = spacecraft.getAttribute('transform')!.match(/translate\(([-\d.e+]+)[ ,]+([-\d.e+]+)\)/)!;
-      return Math.hypot(Number(coordinate[1]) - 300, Number(coordinate[2]) - 260);
+      return { x: Number(coordinate[1]) - 300, y: Number(coordinate[2]) - 260 };
     });
+    const distance = async () => { const position = await point(); return Math.hypot(position.x, position.y); };
     const initialOrbitRadius = Number(await page.getByTestId('orbital-target-circle').getAttribute('r'));
-    if (multiplier < 1) await expect.poll(distance).toBeLessThan(initialOrbitRadius);
-    else await expect.poll(distance).toBeGreaterThan(initialOrbitRadius);
+    if (attempt.multiplier < 1) await expect.poll(distance).toBeLessThan(initialOrbitRadius);
+    else {
+      await expect(page.getByText(/outward spiral/i).last()).toBeVisible();
+      await expect.poll(distance).toBeGreaterThan(initialOrbitRadius + 1);
+      const first = await point();
+      await page.waitForTimeout(450);
+      const second = await point();
+      expect(Math.hypot(second.x, second.y)).toBeGreaterThan(Math.hypot(first.x, first.y));
+      const angleChange = Math.atan2(first.x * second.y - first.y * second.x, first.x * second.x + first.y * second.y);
+      expect(Math.abs(angleChange)).toBeGreaterThan(.1);
+      if (!attempt.zoomOut) await page.getByRole('img', { name: /Earth and target orbit at true relative scale/ }).screenshot({ path: '/tmp/orbital-outward-spiral-mobile.png' });
+      await expect.poll(() => page.getByTestId('orbital-spacecraft').evaluate((spacecraft) => {
+        const scene = (spacecraft as SVGElement).ownerSVGElement!.getBoundingClientRect();
+        const ship = spacecraft.getBoundingClientRect();
+        return ship.right < scene.left || ship.left > scene.right || ship.bottom < scene.top || ship.top > scene.bottom;
+      }), { timeout: 12000 }).toBe(true);
+    }
     expect(await savedRounds(page)).toEqual([]);
     await page.getByRole('button', { name: 'Retry', exact: true }).click();
   }
@@ -204,6 +248,9 @@ test('all seven planet photos and low-orbit diagrams retain physical radius rati
     await selector.selectOption(planet.id);
     await page.getByRole('button', { name: 'Fit planet and orbit', exact: true }).click();
     const challenge = getOrbitalChallenge(3, planet.id)!;
+    await expect(page.getByLabel('Calculator orbital radius', { exact: true })).toHaveValue('');
+    await expect(page.getByRole('button', { name: 'Calculate Speed', exact: true })).toBeDisabled();
+    await page.getByLabel('Calculator orbital radius', { exact: true }).fill(String(challenge.orbitalRadius / 1000));
     await expect(page.getByTestId('orbital-planet-image')).toHaveAttribute('aria-label', `${planet.name} image`);
     const photo = await page.getByTestId('orbital-planet-image').getAttribute('href');
     expect(photo).toBeTruthy(); photos.add(photo!);

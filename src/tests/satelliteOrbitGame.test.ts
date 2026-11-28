@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateOrbitalSpeed, circularSpeed, evaluateOrbitalAnswer, getOrbitalChallenge, GRAVITATIONAL_CONSTANT, hillRadius, HILL_SAFETY_FRACTION, METRES_PER_MILE, orbitalPeriod, ORBITAL_ANSWER_TOLERANCE, planetOptions, planets, synchronousRadius, syncFeasibility } from '../physics/satelliteOrbitGame';
+import { calculateOrbitalSpeed, circularSpeed, evaluateOrbitalAnswer, getOrbitalChallenge, GRAVITATIONAL_CONSTANT, hillRadius, HILL_SAFETY_FRACTION, illustrativeOutwardSpiral, METRES_PER_MILE, orbitalPeriod, ORBITAL_ANSWER_TOLERANCE, planetOptions, planets, synchronousRadius, syncFeasibility } from '../physics/satelliteOrbitGame';
 
 describe('Orbital Challenge planetary data and target sequence', () => {
   it('uses eight sourced planets, equatorial radii, and positive sidereal-period magnitudes with explicit rotation direction', () => {
@@ -135,5 +135,66 @@ describe('orbital speed calculator and submitted answers', () => {
     expect(() => circularSpeed(-1, 10)).toThrow(RangeError);
     expect(() => circularSpeed(1, 0)).toThrow(RangeError);
     expect(() => synchronousRadius(earth.mass, -1)).toThrow(RangeError);
+  });
+});
+
+
+describe('illustrative excessive-speed outward spiral', () => {
+  const initial = 6778137;
+  const exit = 13 * initial;
+  const point = (progress: number, direction: 1 | -1 = 1) => illustrativeOutwardSpiral({ orbitalRadius: initial, exitRadius: exit, progress, direction });
+  it.each([1, -1] as const)('makes two smooth revolutions with monotonically increasing radius for direction %s', (direction) => {
+    let previousRadius = initial;
+    for (let i = 1; i <= 100; i++) {
+      const f = i / 100;
+      const current = point(f, direction);
+      const radius = Math.hypot(current.x, current.y);
+      expect(radius).toBeGreaterThan(previousRadius);
+      expect(current.x / radius).toBeCloseTo(Math.cos(direction * 4 * Math.PI * f), 10);
+      expect(current.y / radius).toBeCloseTo(Math.sin(direction * 4 * Math.PI * f), 10);
+      previousRadius = radius;
+    }
+    expect(Math.hypot(point(1, direction).x, point(1, direction).y)).toBe(exit);
+    expect(point(0, direction).x).toBe(initial);
+    expect(point(0, direction).y).toBeCloseTo(0);
+    expect(point(0, direction).angle).toBe(-direction * 90);
+    expect(point(1, direction).x).toBeCloseTo(exit, 5);
+    expect(point(.125, direction).y * direction).toBeGreaterThan(initial);
+    expect(point(.375, direction).y * direction).toBeLessThan(-initial);
+  });
+  it('orients the spacecraft along the local SVG-space velocity, including its outward component', () => {
+    for (const direction of [1, -1] as const) {
+      for (const f of [.01, .2, .5, .8, .99]) {
+        const current = point(f, direction);
+        const before = point(f - 1e-6, direction);
+        const after = point(f + 1e-6, direction);
+        const dx = after.x - before.x;
+        const dy = -(after.y - before.y);
+        const magnitude = Math.hypot(dx, dy);
+        const angle = current.angle * Math.PI / 180;
+        expect(Math.cos(angle)).toBeCloseTo(dx / magnitude, 8);
+        expect(Math.sin(angle)).toBeCloseTo(dy / magnitude, 8);
+      }
+    }
+  });
+  it('keeps the initial tangent smooth and clamps playback endpoints', () => {
+    const nearStart = point(.00001);
+    expect((Math.hypot(nearStart.x, nearStart.y) - initial) / initial).toBeLessThan(1e-8);
+    expect(point(-1)).toEqual(point(0));
+    expect(point(2)).toEqual(point(1));
+    expect(() => illustrativeOutwardSpiral({ orbitalRadius: initial, exitRadius: initial, progress: .5, direction: 1 })).toThrow(RangeError);
+    expect(() => illustrativeOutwardSpiral({ orbitalRadius: initial, exitRadius: exit, progress: NaN, direction: 1 })).toThrow(RangeError);
+  });
+  it('can exit the visible diagram even at minimum zoom for every selectable planet', () => {
+    for (const planet of planetOptions) {
+      const challenge = getOrbitalChallenge(planet.id === 'earth' ? 0 : 3, planet.id)!;
+      const fitRadius = planet.id === 'saturn' ? Math.max(challenge.orbitalRadius, 2.4 * planet.radius) : challenge.orbitalRadius;
+      const scale = 210 * .25 / fitRadius;
+      const exitRadius = Math.max(1.1 * challenge.orbitalRadius, Math.hypot(330, 290) / scale);
+      const endpoint = illustrativeOutwardSpiral({ orbitalRadius: challenge.orbitalRadius, exitRadius, progress: 1, direction: planet.siderealDirection });
+      // SVG center is (300,260): a rightward endpoint beyond630 clears the
+      // viewport and the spacecraft's solar panels, even at 25% zoom.
+      expect(300 + endpoint.x * scale).toBeGreaterThan(630);
+    }
   });
 });

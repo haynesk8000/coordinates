@@ -25,9 +25,14 @@ describe('Orbital Challenge calculator and scale', () => {
     const onComplete = vi.fn();
     render(<SatelliteOrbitGame completed={[]} onComplete={onComplete} />); start();
     expect(screen.getByLabelText('Gravitational constant')).toHaveAttribute('readonly');
-    fireEvent.click(screen.getByRole('button', { name: 'Calculate Speed' }));
+    expect(screen.getByLabelText('Calculator orbital radius')).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Calculate Speed' })).toBeDisabled();
     const challenge = getOrbitalChallenge(0)!;
-    const expected = circularSpeed(planets.earth.mass, challenge.orbitalRadius);
+    const enteredRadius = challenge.orbitalRadius * 1.5;
+    fireEvent.change(screen.getByLabelText('Calculator orbital radius'), { target: { value: String(enteredRadius / 1000) } });
+    fireEvent.click(screen.getByRole('button', { name: 'Calculate Speed' }));
+    const expected = circularSpeed(planets.earth.mass, enteredRadius);
+    expect(screen.getByTestId('orbital-target-circle')).toHaveAttribute('data-world-radius', String(challenge.orbitalRadius));
     const parse = (text: string | null) => Number(text!.replace(/[^\d.]/g, ''));
     expect(parse(screen.getByLabelText('Calculated speed in meters per second').textContent)).toBeCloseTo(expected, 2);
     expect(parse(screen.getByLabelText('Calculated speed in miles per hour').textContent)).toBeCloseTo(expected * 3600 / 1609.344, 2);
@@ -35,26 +40,38 @@ describe('Orbital Challenge calculator and scale', () => {
     expect(onComplete).not.toHaveBeenCalled();
     expect(screen.queryByText(/Correct speed!/)).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Calculator radius unit'), { target: { value: 'm' } });
-    expect(screen.getByLabelText('Calculator orbital radius')).toHaveValue(String(challenge.orbitalRadius));
+    expect(screen.getByLabelText('Calculator orbital radius')).toHaveValue(String(enteredRadius));
     fireEvent.change(screen.getByLabelText('Calculator planet mass (kg)'), { target: { value: '5.9722e24' } });
-    fireEvent.change(screen.getByLabelText('Calculator orbital radius'), { target: { value: challenge.orbitalRadius.toExponential() } });
+    fireEvent.change(screen.getByLabelText('Calculator orbital radius'), { target: { value: enteredRadius.toExponential() } });
     fireEvent.click(screen.getByRole('button', { name: 'Calculate Speed' }));
     expect(parse(screen.getByLabelText('Calculated speed in meters per second').textContent)).toBeCloseTo(expected, 2);
   });
 
-  it('validates missing/nonpositive mass and radius and the selected planet surface', () => {
+  it('disables calculation for invalid user-entered radii in either unit and preserves mass validation', () => {
     render(<SatelliteOrbitGame completed={[0, 1, 2]} onComplete={vi.fn()} />); start();
+    const input = screen.getByLabelText('Calculator orbital radius');
+    const calculate = screen.getByRole('button', { name: 'Calculate Speed' });
+    expect(input).toHaveValue('');
+    expect(calculate).toBeDisabled();
+    fireEvent.change(input, { target: { value: String(planets.mars.radius / 1000 + 300) } });
+    expect(calculate).toBeEnabled();
     fireEvent.change(screen.getByLabelText('Calculator planet mass (kg)'), { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Calculate Speed' }));
+    expect(calculate).toBeDisabled();
     expect(screen.getByRole('alert')).toHaveTextContent(/positive planet mass/);
     fireEvent.change(screen.getByLabelText('Calculator planet mass (kg)'), { target: { value: planets.mars.mass.toExponential() } });
-    for (const radius of ['', '-1', String(planets.mars.radius / 1000)]) {
-      fireEvent.change(screen.getByLabelText('Calculator orbital radius'), { target: { value: radius } });
-      fireEvent.click(screen.getByRole('button', { name: 'Calculate Speed' }));
-      expect(screen.getByRole('alert')).toBeVisible();
+    for (const radius of ['', '0', '-1', 'Infinity', 'NaN', String(planets.mars.radius / 1000)]) {
+      fireEvent.change(input, { target: { value: radius } });
+      expect(calculate).toBeDisabled();
       expect(screen.queryByLabelText('Calculated speed in meters per second')).not.toBeInTheDocument();
+      if (radius) expect(screen.getByRole('alert')).toBeVisible();
     }
     expect(screen.getByRole('alert')).toHaveTextContent(/greater than the selected planet/);
+    fireEvent.change(screen.getByLabelText('Calculator radius unit'), { target: { value: 'm' } });
+    expect(calculate).toBeDisabled();
+    fireEvent.change(input, { target: { value: String(planets.mars.radius + 300000) } });
+    expect(calculate).toBeEnabled();
+    fireEvent.click(calculate);
+    expect(screen.getByLabelText('Calculated speed in meters per second')).toBeVisible();
   });
 
   it('uses calibrated planet-body scale and preserves the true orbital-radius ratio through zoom and fit', () => {
@@ -110,10 +127,46 @@ describe('Orbital Challenge sequence and playback', () => {
     expect(screen.queryByRole('button', { name: 'Next Challenge' })).not.toBeInTheDocument();
   });
 
+  it('revolves outward with growing center distance and exits even the widest zoom without changing world path on zoom', () => {
+    render(<SatelliteOrbitGame completed={[]} onComplete={vi.fn()} />); start();
+    submit(0, 'mars', 1.2);
+    const centerPosition = () => {
+      const transform = screen.getByTestId('orbital-spacecraft').getAttribute('transform')!;
+      const match = /translate\(([-\d.e+]+) ([-\d.e+]+)\)/.exec(transform)!;
+      return { x: Number(match[1]) - 300, y: 260 - Number(match[2]) };
+    };
+    tick(0);
+    const initial = centerPosition();
+    tick(750);
+    const quarterTurn = centerPosition();
+    expect(quarterTurn.y).toBeGreaterThan(0);
+    expect(Math.hypot(quarterTurn.x, quarterTurn.y)).toBeGreaterThan(Math.hypot(initial.x, initial.y));
+    tick(1500);
+    const halfTurn = centerPosition();
+    expect(halfTurn.x).toBeLessThan(0);
+    const beforeZoom = Math.hypot(halfTurn.x, halfTurn.y);
+    for (let index = 0; index < 4; index++) fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
+    const afterZoom = centerPosition();
+    expect(Math.hypot(afterZoom.x, afterZoom.y)).toBeCloseTo(beforeZoom * .25, 8);
+    tick(3000);
+    const fullTurn = centerPosition();
+    expect(fullTurn.x).toBeGreaterThan(0);
+    expect(Math.hypot(fullTurn.x, fullTurn.y)).toBeGreaterThan(Math.hypot(afterZoom.x, afterZoom.y));
+    tick(6100);
+    const endpoint = centerPosition();
+    expect(Math.hypot(endpoint.x, endpoint.y)).toBeGreaterThan(Math.hypot(300, 260) + 20);
+    expect(nextFrame).toBeUndefined();
+    expect(screen.getByText(/Speed too high/)).toHaveTextContent(/outward spiral/);
+  });
+
   it('unlocks Earth LEO, GPS, geosynchronous and selected-planet stages in order and celebrates five distinct successes', () => {
     const onComplete = vi.fn();
     render(<SatelliteOrbitGame completed={[]} onComplete={onComplete} />); start();
     for (let round = 0; round < 5; round++) {
+      expect(screen.getByLabelText('Calculator orbital radius')).toHaveValue('');
+      expect(screen.getByRole('button', { name: 'Calculate Speed' })).toBeDisabled();
+      fireEvent.change(screen.getByLabelText('Calculator orbital radius'), { target: { value: String(getOrbitalChallenge(round)!.orbitalRadius / 1000) } });
+      expect(screen.getByRole('button', { name: 'Calculate Speed' })).toBeEnabled();
       if (round < 3) expect(screen.queryByLabelText('Challenge planet')).not.toBeInTheDocument();
       else expect(screen.getByLabelText('Challenge planet').querySelectorAll('option')).toHaveLength(7);
       submit(round); revolution(round * 7000);
@@ -140,6 +193,12 @@ describe('Orbital Challenge sequence and playback', () => {
     expect(screen.queryByLabelText('Calculated speed in meters per second')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Calculator planet mass (kg)')).toHaveValue(planets.jupiter.mass.toExponential(5));
     expect(screen.getByText(/Sidereal rotation period/)).toBeVisible();
+    expect(screen.getByLabelText('Calculator orbital radius')).toHaveValue('');
+    fireEvent.change(screen.getByLabelText('Calculator orbital radius'), { target: { value: String(getOrbitalChallenge(4, 'jupiter')!.orbitalRadius / 1000) } });
+    expect(screen.getByRole('button', { name: 'Calculate Speed' })).toBeEnabled();
+    fireEvent.change(screen.getByLabelText('Challenge planet'), { target: { value: 'neptune' } });
+    expect(screen.getByLabelText('Calculator orbital radius')).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Calculate Speed' })).toBeDisabled();
   });
 
   it('pauses hidden playback with no offscreen credit and never reawards persisted completed stages', () => {
