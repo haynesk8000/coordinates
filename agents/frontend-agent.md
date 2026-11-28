@@ -20,7 +20,7 @@ Do not independently change physics formulas, authoritative score rules, authent
 
 ## Existing architecture
 
-**CURRENT:** Function components use local hooks and props; SVG is the visualization medium; KaTeX is rendered through `MathBlock`. Use semantic controls and existing accessible tab patterns.
+**CURRENT:** Function components use local hooks and props; SVG is the visualization medium; KaTeX is rendered through `MathBlock`. Use semantic controls and existing accessible tab patterns. Shared `TopicWalkthrough` supports optional step `onEnter` callbacks invoked synchronously by entry/navigation handlers, rather than effects tied to callback identity. Optional `allowRestart` exposes a restart action that preserves earned completion while returning to Step 1; existing callers keep their behavior by default.
 
 ## Future architecture and coordination
 

@@ -1,8 +1,10 @@
 import type { PhysicsTopic } from '../components/TopicSwitcher';
+import { circularCompletionKey, validChallengeIds, type CircularGameId } from './circularCompletion';
 
 type AccuracyRule = { kind: 'accuracy'; gameId?: string };
 type CompletionRule = { kind: 'completion'; field?: string; requiredSteps: readonly number[] };
-export type ScoredActivity = { id: string; label: string; storageKey: string; rule: AccuracyRule | CompletionRule };
+type ChallengeRule = { kind: 'challenges'; gameId: CircularGameId };
+export type ScoredActivity = { id: string; label: string; storageKey: string; rule: AccuracyRule | CompletionRule | ChallengeRule };
 export type ActivityScore = ScoredActivity & { percentage: number };
 export type TopicScore = { id: PhysicsTopic; activities: ActivityScore[]; percentage: number };
 export type ProgressScores = { topics: TopicScore[]; percentage: number };
@@ -17,6 +19,9 @@ const walkthrough = (topic: PhysicsTopic): ScoredActivity => ({
 });
 const game = (topic: PhysicsTopic, id: string, label: string): ScoredActivity => ({
   id, label, storageKey: topic === 'coordinate-systems' ? 'coordinate-funzone-stats-v1' : `physics-motion-lab-${topic}-funzone-v1`, rule: { kind: 'accuracy', gameId: id },
+});
+const circularGame = (id: CircularGameId, label: string): ScoredActivity => ({
+  id, label, storageKey: circularCompletionKey, rule: { kind: 'challenges', gameId: id },
 });
 
 /** Explicit inventory keeps retired records out of both the numerator and denominator. */
@@ -44,8 +49,11 @@ export const progressActivities: Record<PhysicsTopic, readonly ScoredActivity[]>
   ],
   'uniform-circular-motion': [
     walkthrough('uniform-circular-motion'), quiz('uniform-circular-motion'),
-    game('uniform-circular-motion', 'period', 'Period Predictor'),
-    game('uniform-circular-motion', 'radial', 'Radial Racer'),
+    circularGame('satellite-orbit', 'Orbital Challenge'),
+    circularGame('carnival-wheel', 'Carnival Wheel Commander'),
+    circularGame('raceway-curve', 'Raceway Curve Master'),
+    circularGame('release-rescue', 'Release to Rescue'),
+    circularGame('spin-lab', 'Spin Lab Showdown'),
   ],
 };
 
@@ -62,6 +70,7 @@ export function accuracyPercentage(value: unknown): number {
 export function activityPercentage(activity: ScoredActivity, saved: unknown): number {
   const rule = activity.rule;
   if (rule.kind === 'accuracy') return accuracyPercentage(rule.gameId ? object(saved)?.[rule.gameId] : saved);
+  if (rule.kind === 'challenges') return validChallengeIds(object(saved)?.[rule.gameId]).length * 20;
   const completed = rule.field ? object(saved)?.[rule.field] : saved;
   return Array.isArray(completed) && rule.requiredSteps.every(step => completed.includes(step)) ? 100 : 0;
 }

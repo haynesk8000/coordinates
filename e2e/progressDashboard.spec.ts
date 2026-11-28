@@ -11,6 +11,7 @@ const adaProgress = {
   'physics-motion-lab-projectile-motion-walkthrough-v1': JSON.stringify(Array.from({ length: 8 }, (_, i) => i)),
   'physics-motion-lab-projectile-motion-score': score(1, 2),
   'physics-motion-lab-projectile-motion-funzone-v1': JSON.stringify({ cannon: stats(1, 1) }),
+  'physics-motion-lab-uniform-circular-motion-funzone-v1': JSON.stringify({ period: stats(50, 50), radial: stats(50, 50) }),
   'physics-motion-lab-relative-motion-funzone-v1': JSON.stringify({ 'river-rescue': stats(1, 2), 'catch-train': stats(2, 2), 'sky-delivery': stats(50, 50), 'space-docking': stats(50, 50) }),
 };
 async function seed(page: Page) {
@@ -50,9 +51,11 @@ for (const width of [1280, 320]) {
     await expect(panel.getByLabel('Coordinate Systems score', { exact: true })).toHaveText('16.7%');
     await expect(panel.getByLabel('Projectile Motion score', { exact: true })).toHaveText('83.3%');
     await expect(panel.getByLabel('Relative Motion score', { exact: true })).toHaveText('30%');
-    await expect(panel.locator('[data-activity]')).toHaveCount(23);
+    await expect(panel.getByLabel('Uniform Circular Motion score', { exact: true })).toHaveText('0%');
+    await expect(panel.locator('[data-topic="uniform-circular-motion"] [data-activity]')).toHaveCount(7);
+    await expect(panel.locator('[data-activity]')).toHaveCount(26);
     await expect(panel.getByLabel('Catch That Truck! score', { exact: true })).toHaveText('100%');
-    await expect(panel.getByText(/Sky Delivery|Space Docking Academy|Catch That Train/)).toHaveCount(0);
+    await expect(panel.getByText(/Sky Delivery|Space Docking Academy|Catch That Train|Period Predictor|Radial Racer/)).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }

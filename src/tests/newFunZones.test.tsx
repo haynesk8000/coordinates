@@ -13,19 +13,18 @@ const openTopicFunZone = (topicName: string) => {
 describe('Fun Zone for every topic', () => {
   beforeEach(() => window.localStorage.clear());
 
-  it.each([
-    ['Uniform Circular Motion', 'Period Predictor', 'Radial Racer'],
-  ])('gives %s a two-game arcade with score tracking', (topicName, firstGame, secondGame) => {
-    openTopicFunZone(topicName);
+  it('provides five new Uniform Circular Motion games', () => {
+    openTopicFunZone('Uniform Circular Motion');
 
+    expect(screen.getByRole('tab', { name: 'Fun Zone' })).toHaveAttribute('aria-selected', 'true');
     const selector = screen.getByRole('navigation', { name: 'Fun Zone activities' });
-    expect(within(selector).getAllByRole('button')).toHaveLength(2);
-    expect(screen.getByRole('heading', { name: firstGame })).toBeVisible();
-    expect(screen.queryByText(/Difficulty/i)).not.toBeInTheDocument();
-
-    fireEvent.click(within(selector).getByRole('button', { name: new RegExp(secondGame) }));
-    expect(screen.getByRole('heading', { name: secondGame })).toBeVisible();
-    expect(screen.queryByText(/Difficulty/i)).not.toBeInTheDocument();
+    expect(within(selector).getAllByRole('button')).toHaveLength(5);
+    for (const name of ['Orbital Challenge', 'Carnival Wheel Commander', 'Raceway Curve Master', 'Release to Rescue', 'Spin Lab Showdown']) {
+      fireEvent.click(within(selector).getByRole('button', { name: new RegExp(name) }));
+      expect(screen.getByRole('heading', { name })).toBeVisible();
+    }
+    expect(screen.queryByRole('heading', { name: 'Period Predictor' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Radial Racer' })).not.toBeInTheDocument();
   });
 
   it('provides the three remaining Relative Motion games', () => {

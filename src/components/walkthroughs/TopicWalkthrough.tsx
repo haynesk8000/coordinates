@@ -23,13 +23,17 @@ export type CheckStep = {
   answer: string;
   explanation: string;
 };
-export type WalkthroughStep = ConceptStep | TaskStep | CheckStep;
+export type WalkthroughStep = (ConceptStep | TaskStep | CheckStep) & {
+  /** Apply simulation setup before the newly entered step becomes interactive. */
+  onEnter?: () => void;
+};
 
 type Props = {
   storageKey: string;
   label: string;
   steps: WalkthroughStep[];
   onOpenChange?: (open: boolean) => void;
+  allowRestart?: boolean;
 };
 
 const loadCompleted = (storageKey: string): Set<number> => {
@@ -41,7 +45,7 @@ const loadCompleted = (storageKey: string): Set<number> => {
   }
 };
 
-export function TopicWalkthrough({ storageKey, label, steps, onOpenChange }: Props) {
+export function TopicWalkthrough({ storageKey, label, steps, onOpenChange, allowRestart = false }: Props) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [completed, setCompleted] = useState<Set<number>>(() => loadCompleted(storageKey));
@@ -98,7 +102,18 @@ export function TopicWalkthrough({ storageKey, label, steps, onOpenChange }: Pro
 
   const openWalkthrough = () => {
     const firstIncomplete = steps.findIndex((_, index) => !completed.has(index));
-    setActiveIndex(firstIncomplete === -1 ? steps.length - 1 : firstIncomplete);
+    const index = firstIncomplete === -1 ? steps.length - 1 : firstIncomplete;
+    steps[index].onEnter?.();
+    setActiveIndex(index);
+    setOpen(true);
+  };
+
+  const restartWalkthrough = () => {
+    steps[0].onEnter?.();
+    setActiveIndex(0);
+    setShowHint(false);
+    setWrongChoices(new Set());
+    setAnsweredCorrect({});
     setOpen(true);
   };
 
@@ -117,9 +132,14 @@ export function TopicWalkthrough({ storageKey, label, steps, onOpenChange }: Pro
       setOpen(false);
       return;
     }
-    setActiveIndex((index) => index + 1);
+    steps[activeIndex + 1].onEnter?.();
+    setActiveIndex(activeIndex + 1);
   };
-  const goPrevious = () => setActiveIndex((index) => Math.max(0, index - 1));
+  const goPrevious = () => {
+    const index = Math.max(0, activeIndex - 1);
+    steps[index].onEnter?.();
+    setActiveIndex(index);
+  };
 
   const doneCount = completed.size;
   const allDone = doneCount === steps.length;
@@ -139,6 +159,7 @@ export function TopicWalkthrough({ storageKey, label, steps, onOpenChange }: Pro
           </button>
           <progress value={doneCount} max={steps.length} aria-label={`${label} walkthrough progress`} />
           <span>{doneCount} of {steps.length} steps complete ({Math.round((doneCount / steps.length) * 100)}%)</span>
+          {allowRestart && (open || doneCount > 0) && <button type="button" onClick={restartWalkthrough}>Restart walkthrough</button>}
         </div>
       </div>
 

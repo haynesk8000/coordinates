@@ -2412,3 +2412,53 @@ textarea {
 .progress-dashboard .progress-card dt svg { flex-shrink: 0; }
 .progress-dashboard .progress-card dd { flex-shrink: 0; margin: 0; font-weight: 700; }
 @media (max-width: 540px) { .progress-dashboard .progress-summary { grid-template-columns: minmax(0, 1fr); } }
+
+/* Circular Motion arcade scenes and experiment controls. */
+.cm-game { display: grid; gap: 1rem; min-width: 0; padding: clamp(.75rem, 2.4vw, 1.5rem); border: 1px solid #cad9e6; border-radius: 16px; background: white; }
+.cm-game > *, .cm-feedback > * { min-width: 0; max-width: 100%; }
+.cm-game h3, .cm-game p { margin: 0; }
+.cm-game p, .cm-game li, .cm-game figcaption { line-height: 1.65; }
+.cm-game figure { margin: 0; min-width: 0; }
+.cm-controls { display: flex; align-items: end; flex-wrap: wrap; gap: .8rem; }
+.cm-controls label { display: grid; gap: .35rem; min-width: 0; flex: 1 1 170px; font-weight: 650; }
+.cm-controls input[type="number"], .cm-controls input[type="text"], .cm-controls textarea { width: 100%; max-width: 100%; padding: .55rem; border: 1px solid #91aabe; border-radius: 7px; background: white; color: #203b53; }
+.cm-controls input[type="range"] { width: 100%; }
+.cm-controls small { font-weight: 400; color: #49657a; }
+.cm-scene { display: block; width: 100%; height: auto; border-radius: 12px; overflow: hidden; background: #edf6fb; }
+.cm-game svg text { font-family: inherit; }
+.cm-game .math-block, .cm-game .math-inline { display: block; max-width: 100%; overflow-x: auto; }
+.cm-feedback { padding: .85rem 1rem; border-left: 4px solid #467b9d; border-radius: 9px; background: #f0f7fc; overflow-wrap: anywhere; line-height: 1.65; }
+.cm-feedback.success { background: #eef9f0; border-color: #258264; }
+.cm-feedback.failure { background: #fff5e9; border-color: #aa6729; }
+.cm-victory, .cm-celebration { padding: 1rem; border-radius: 12px; background: #fff4d8; color: #674d1b; text-align: center; }
+.cm-victory svg, .cm-celebration svg { max-width: 100%; }
+.cm-run-bar label { display: grid; gap: .35rem; }
+.cm-run-bar progress { accent-color: #6553b0; max-width: 100%; }
+.cm-celebrant { animation: cm-dance .85s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+.cm-signal { animation: cm-signal 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes cm-dance { to { translate: 0 -5px; rotate: 6deg; } }
+@keyframes cm-signal { from { opacity: .9; } to { opacity: .1; } }
+@media (max-width: 540px) {
+  .cm-controls { align-items: stretch; }
+  .cm-controls label { flex-basis: 100%; }
+  .cm-controls button { flex: 1 1 135px; }
+}
+@media (prefers-reduced-motion: reduce) { .cm-zone * { animation: none !important; transition: none !important; } }
+.cm-zone .fun-selector-icon { color: #315b78; background: white; }
+.cm-game svg { max-width: 100%; }
+
+/* Orbital Challenge keeps physical dimensions, calculator inputs and results distinct. */
+.cm-orbital-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; margin: 0; }
+.cm-orbital-facts > div { padding: .65rem .8rem; border: 1px solid #cfdeeb; border-radius: 9px; background: #f5f9fd; min-width: 0; }
+.cm-orbital-facts dt { color: #496178; font-size: .9rem; line-height: 1.5; }
+.cm-orbital-facts dd { margin: .25rem 0 0; font-weight: 700; overflow-wrap: anywhere; }
+.cm-calculator { display: grid; gap: .9rem; border: 2px solid #bed5df; border-radius: 12px; padding: .85rem; background: #f5fbfb; min-width: 0; }
+.cm-calculator > * { min-width: 0; max-width: 100%; }
+.cm-calculator h4 { margin: 0; font-size: 1.15rem; color: #245d6b; }
+.cm-calculator input[readonly] { background: #e7eef3; color: #415b6d; }
+.cm-calculator-result { padding: .8rem; border-radius: 8px; border: 1px solid #92c4af; background: #eaf7ef; overflow-wrap: anywhere; }
+.cm-calculator-result output { font-weight: 700; }
+.cm-planet-select { display: grid; gap: .4rem; font-weight: 650; max-width: 25rem; }
+.cm-sequence { color: #496178; }
+.cm-orbital-scene { background: #10243c; }
+@media (max-width: 540px) { .cm-orbital-facts { grid-template-columns: minmax(0, 1fr); } }

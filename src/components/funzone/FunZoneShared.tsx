@@ -267,11 +267,13 @@ export function GameSelectorNav<GameId extends string>({
   activeGame,
   onSelect,
   allStats,
+  formatScore,
 }: {
   games: Array<GameMeta<GameId>>;
   activeGame: GameId;
   onSelect: (id: GameId) => void;
   allStats: Record<GameId, Stats>;
+  formatScore?: (stats: Stats) => string;
 }) {
   return (
     <nav className="fun-game-selector" aria-label="Fun Zone activities">
@@ -288,7 +290,7 @@ export function GameSelectorNav<GameId extends string>({
             <span className="fun-selector-icon"><Icon aria-hidden="true" /></span>
             <span><strong>{game.title}</strong><small>{game.tagline}</small></span>
             <span className="fun-mini-score">
-              {allStats[game.id].correct} pts
+              {formatScore ? formatScore(allStats[game.id]) : `${allStats[game.id].correct} pts`}
               {game.showDifficulty !== false && ` • ${difficultyFromCorrect(allStats[game.id].correct)}%`}
             </span>
           </button>

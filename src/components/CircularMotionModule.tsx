@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { CircleDot, Gauge, RotateCw } from 'lucide-react';
 import { circularMotionAtTime, formatPhysicsNumber, type CircularMotionInputs } from '../physics/learningModules';
-import { CircularMotionFunZone } from './funzone/CircularMotionFunZone';
 import { CircularExplanation } from './explanations/CircularExplanation';
+import { CircularMotionFunZone } from './funzone/CircularMotionFunZone';
 import { ConceptQuiz, LearningModuleShell, MetricGrid, RangeControl, type ConceptQuestion } from './LearningModuleShared';
 import type { Mode } from './ModeSwitcher';
 import { TopicWalkthrough, type WalkthroughStep } from './walkthroughs/TopicWalkthrough';
@@ -15,7 +15,7 @@ const questions: ConceptQuestion[] = [
   { prompt: 'What should be drawn as “centripetal force” on a free-body diagram?', choices: ['No extra force; identify the inward net force', 'A new force in addition to all interactions', 'Only gravity', 'A tangent force'], answer: 'No extra force; identify the inward net force', explanation: 'Centripetal describes the inward net-force role, not a separate interaction.', skill: 'force interpretation' },
 ];
 
-export function CircularMotionModule() {
+export function CircularMotionModule({ active = true }: { active?: boolean } = {}) {
   const [mode, setMode] = useState<Mode>('explore');
   const [inputs, setInputs] = useState<CircularMotionInputs>({ radius: 4, angularSpeed: 1.2, direction: 1 });
   const [time, setTime] = useState(1.2);
@@ -23,13 +23,13 @@ export function CircularMotionModule() {
     explore: 'Change radius, angular speed, direction, and time while watching tangent velocity and inward acceleration stay geometrically connected.',
     explain: 'Relate radians, period, tangential speed, and radial acceleration, then connect the equations to the moving vectors.',
     quiz: 'Test vector directions, angular relationships, proportional reasoning, and the meaning of centripetal force.',
-    fun: 'Apply v = ωr, T = 2π/ω, and aᵣ = ω²r under time pressure. Chase a high score.',
+    fun: 'Build satellite networks, command a carnival wheel, master curves, release supplies, and compare spinning robots.',
   };
   return <LearningModuleShell eyebrow="Curved motion" title="Uniform Circular Motion Lab" intro={<>Constant speed does not mean constant velocity. <strong>The velocity turns continuously, so acceleration points inward.</strong></>} mode={mode} onModeChange={setMode} modeCopy={modeCopy} includeFunZone>
     {mode === 'explore' && <CircularExplore inputs={inputs} onInputsChange={setInputs} time={time} onTimeChange={setTime} />}
     {mode === 'explain' && <CircularExplain inputs={inputs} time={time} />}
     {mode === 'quiz' && <ConceptQuiz moduleId="uniform-circular-motion" questions={questions} onReviewExplain={() => setMode('explain')} />}
-    {mode === 'fun' && <CircularMotionFunZone />}
+    {mode === 'fun' && <CircularMotionFunZone active={active} />}
   </LearningModuleShell>;
 }
 
@@ -51,6 +51,7 @@ function CircularExplore({ inputs, onInputsChange, time, onTimeChange }: { input
     {
       type: 'task',
       title: 'Reach a Quarter Turn',
+      onEnter: () => onTimeChange(0),
       instructions: ['Move the Time control until the object has traveled about one quarter of the way around the circle.', 'Watch how the velocity arrow rotates along with it.'],
       hint: `A quarter turn occurs near t = ${formatPhysicsNumber((Math.PI / 2) / inputs.angularSpeed)} s.`,
       observation: 'The velocity arrow has rotated 90° from where it started, even though its length — the speed — has not changed.',
@@ -94,6 +95,7 @@ function CircularExplore({ inputs, onInputsChange, time, onTimeChange }: { input
     {
       type: 'task',
       title: 'Speed Up the Rotation',
+      onEnter: () => onInputsChange({ ...inputs, angularSpeed: 1 }),
       instructions: ['Raise the Angular speed until the Period shown in Cycle Measures drops to about 2.9 seconds or less.', 'Notice how much faster the object completes each lap.'],
       hint: 'Try an Angular speed of at least 2.2 rad/s.',
       observation: 'A higher angular speed means a shorter period — each full revolution takes less time.',
@@ -111,7 +113,7 @@ function CircularExplore({ inputs, onInputsChange, time, onTimeChange }: { input
   ];
   return <div className={`topic-explore-layout ${walkthroughOpen ? 'walkthrough-active' : ''}`}>
     <div className="topic-main-column">
-      <TopicWalkthrough storageKey="physics-motion-lab-uniform-circular-motion-walkthrough-v1" label="Uniform Circular Motion" steps={walkthroughSteps} onOpenChange={setWalkthroughOpen} />
+      <TopicWalkthrough storageKey="physics-motion-lab-uniform-circular-motion-walkthrough-v1" label="Uniform Circular Motion" steps={walkthroughSteps} allowRestart onOpenChange={setWalkthroughOpen} />
       <figure className="topic-simulation" aria-labelledby="circular-scene-caption">
         <svg viewBox="0 0 700 380" role="img" aria-label="Circular path with tangent velocity and inward acceleration vectors">
           <defs><marker id="circular-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" /></marker></defs>

@@ -12,7 +12,7 @@ describe('equal-weight progress scoring', () => {
 
   it('inventories every current activity separately and gives unstarted activities zero', () => {
     const scores = readProgressScores(localStorage);
-    expect(scores.topics.map(topic => topic.activities.length)).toEqual([6, 3, 5, 5, 4]);
+    expect(scores.topics.map(topic => topic.activities.length)).toEqual([6, 3, 5, 5, 7]);
     expect(scores.topics.every(topic => topic.percentage === 0 && topic.activities.every(activity => activity.percentage === 0))).toBe(true);
     expect(scores.percentage).toBe(0);
     expect(progressActivities['relative-motion'].map(activity => activity.id)).toEqual(['walkthrough', 'quiz', 'river-rescue', 'catch-train', 'whose-motion']);
@@ -55,6 +55,8 @@ describe('equal-weight progress scoring', () => {
       const previous = JSON.parse(localStorage.getItem(activity.storageKey) ?? '{}');
       if (activity.rule.kind === 'completion') {
         save(activity.storageKey, activity.rule.field ? { ...previous, [activity.rule.field]: activity.rule.requiredSteps } : activity.rule.requiredSteps);
+      } else if (activity.rule.kind === 'challenges') {
+        save(activity.storageKey, { ...previous, [activity.rule.gameId]: [0, 1, 2, 3, 4] });
       } else {
         const score = { correct: 1, attempts: 1 };
         save(activity.storageKey, activity.rule.gameId ? { ...previous, [activity.rule.gameId]: score } : score);
@@ -77,6 +79,19 @@ describe('equal-weight progress scoring', () => {
     expect(topicScore('projectile-motion').percentage).toBe(0);
   });
 
+  it('excludes retired circular games and equally weights all current activities', () => {
+    const key = 'physics-motion-lab-uniform-circular-motion-funzone-v1';
+    const retired = { period: { correct: 20, attempts: 20 }, radial: { correct: 15, attempts: 15 } };
+    save(key, retired);
+    expect(topicScore('uniform-circular-motion').activities).toHaveLength(7);
+    expect(topicScore('uniform-circular-motion').percentage).toBe(0);
+    expect(readProgressScores(localStorage).percentage).toBe(0);
+    save('physics-motion-lab-uniform-circular-motion-walkthrough-v1', [0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(topicScore('uniform-circular-motion').percentage).toBeCloseTo(100 / 7);
+    expect(readProgressScores(localStorage).percentage).toBeCloseTo(100 / 35);
+    expect(JSON.parse(localStorage.getItem(key)!)).toEqual(retired);
+  });
+
   it('handles malformed or unavailable browser records and bounds percentages', () => {
     localStorage.setItem('coordinate-kinematics-quiz-score', '{');
     expect(readProgressScores(localStorage).percentage).toBe(0);
@@ -96,7 +111,7 @@ describe('progress dashboard', () => {
     const relative = document.querySelector('[data-topic="relative-motion"]') as HTMLElement;
     expect(within(relative).getByLabelText('Catch That Truck! score')).toHaveTextContent('0%');
     expect(within(relative).queryByText('Sky Delivery')).not.toBeInTheDocument();
-    expect(document.querySelectorAll('[data-activity]')).toHaveLength(23);
+    expect(document.querySelectorAll('[data-activity]')).toHaveLength(26);
     act(() => {
       save('physics-motion-lab-relative-motion-funzone-v1', { 'catch-train': { correct: 1, attempts: 1 } });
       window.dispatchEvent(new Event(PROGRESS_UPDATED_EVENT));

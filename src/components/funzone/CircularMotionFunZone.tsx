@@ -1,162 +1,53 @@
-import { useMemo, useState } from 'react';
-import { CircleDot, Gauge } from 'lucide-react';
-import { formatPhysicsNumber } from '../../physics/learningModules';
-import {
-  difficultyForStats,
-  FunZoneHero,
-  GameSelectorNav,
-  GameShell,
-  FeedbackBanner,
-  levelFromDifficulty,
-  useFunZoneStats,
-  type ActivityProps,
-  type Feedback,
-  type GameMeta,
-} from './FunZoneShared';
+import { useEffect, useState } from 'react';
+import { Flag, Orbit, PackageOpen, Bot, FerrisWheel } from 'lucide-react';
+import { SatelliteOrbitGame } from './SatelliteOrbitGame';
+import { CarnivalWheelGame, RacewayCurveGame } from './CircularWheelRaceGames';
+import { ReleaseRescueGame, SpinLabGame } from './CircularReleaseSpinGames';
+import { circularCompletionKey, circularGameIds, completeCircularChallenge, orbitalPlanetKey, readCircularCompletion, type CircularGameId } from '../../progress/circularCompletion';
+import type { PlanetId } from '../../physics/satelliteOrbitGame';
+import { planetImages } from '../../data/planetImages';
+import { writeProgress } from '../../progress/storage';
+import { GameSelectorNav, type GameMeta, type Stats } from './FunZoneShared';
 
-type GameId = 'period' | 'radial';
-const gameIds: GameId[] = ['period', 'radial'];
-
-const games: Array<GameMeta<GameId>> = [
-  { id: 'period', title: 'Period Predictor', tagline: 'Time one full lap', skill: 'Period and angular speed', icon: CircleDot, color: 'gold', showDifficulty: false },
-  { id: 'radial', title: 'Radial Racer', tagline: 'Find the inward pull', skill: 'Radial acceleration', icon: Gauge, color: 'coral', showDifficulty: false },
+const games: GameMeta<CircularGameId>[] = [
+  { id: 'satellite-orbit', title: 'Orbital Challenge', tagline: 'Calculate planetary orbits', skill: 'Gravity and circular orbits', icon: Orbit, color: 'blue', showDifficulty: false },
+  { id: 'carnival-wheel', title: 'Carnival Wheel Commander', tagline: 'Configure the perfect ride', skill: 'Period, frequency and speed', icon: FerrisWheel, color: 'gold', showDifficulty: false },
+  { id: 'raceway-curve', title: 'Raceway Curve Master', tagline: 'Find a safe winning speed', skill: 'Friction and inward acceleration', icon: Flag, color: 'coral', showDifficulty: false },
+  { id: 'release-rescue', title: 'Release to Rescue', tagline: 'Deliver along a tangent', skill: 'Motion after release', icon: PackageOpen, color: 'green', showDifficulty: false },
+  { id: 'spin-lab', title: 'Spin Lab Showdown', tagline: 'Compare two rotating robots', skill: 'Circular-motion relationships', icon: Bot, color: 'purple', showDifficulty: false },
 ];
+const components = { 'satellite-orbit': SatelliteOrbitGame, 'carnival-wheel': CarnivalWheelGame, 'raceway-curve': RacewayCurveGame, 'release-rescue': ReleaseRescueGame, 'spin-lab': SpinLabGame };
 
-const randomCircularInputs = (level: number) => ({
-  radius: Number((1.5 + Math.random() * (2.5 + level)).toFixed(1)),
-  angularSpeed: Number((0.4 + Math.random() * (0.9 + level * 0.35)).toFixed(1)),
-});
-
-const makeNumberChoices = (value: number, count: number): number[] => {
-  const factors = [1, 1.25, 0.8, 1.5, 0.6, 1.7, 0.4];
-  const unique = [...new Set(factors.map((factor) => Number((value * factor).toFixed(2))))];
-  while (unique.length < count) {
-    const candidate = Number((value * (0.5 + Math.random() * 1.2)).toFixed(2));
-    if (!unique.includes(candidate)) unique.push(candidate);
-  }
-  return unique.slice(0, count).sort(() => Math.random() - 0.5);
-};
-
-function OrbitPreview({ radius }: { radius: number }) {
-  const center = { x: 200, y: 105 };
-  const displayRadius = 40 + radius * 14;
-  const theta = 0.6;
-  const point = { x: center.x + displayRadius * Math.cos(theta), y: center.y - displayRadius * Math.sin(theta) };
-  return (
-    <svg viewBox="0 0 400 210" role="img" aria-label={`Circular path with radius ${radius} meters`} className="fun-mini-scene">
-      <rect width="400" height="210" rx="14" className="fun-grid-bg" />
-      <circle cx={center.x} cy={center.y} r={displayRadius} className="fun-orbit-ring" />
-      <line x1={center.x} y1={center.y} x2={point.x} y2={point.y} className="fun-arc-vector" />
-      <circle cx={center.x} cy={center.y} r="5" className="fun-point secondary" />
-      <circle cx={point.x} cy={point.y} r="9" className="fun-point" />
-    </svg>
-  );
-}
-
-type OrbitChallenge = { radius: number; angularSpeed: number; answer: number };
-
-const makePeriodChallenge = (level: number): OrbitChallenge => {
-  const { radius, angularSpeed } = randomCircularInputs(level);
-  return { radius, angularSpeed, answer: Number(((2 * Math.PI) / angularSpeed).toFixed(2)) };
-};
-
-function PeriodPredictor({ stats, override, onResult }: ActivityProps) {
-  const level = levelFromDifficulty(difficultyForStats(stats, override));
-  const choiceCount = 3 + Math.floor(level / 2);
-  const [challenge, setChallenge] = useState(() => makePeriodChallenge(level));
-  const choices = useMemo(() => makeNumberChoices(challenge.answer, choiceCount), [challenge, choiceCount]);
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const answer = (choice: number) => {
-    if (feedback) return;
-    const correct = choice === challenge.answer;
-    onResult(correct);
-    setFeedback({
-      correct,
-      message: correct
-        ? `T = 2π/ω = ${formatPhysicsNumber(challenge.answer)} s.`
-        : `Use T = 2π/ω, not the radius. One lap actually takes ${formatPhysicsNumber(challenge.answer)} s.`,
-    });
-  };
-  const next = () => { setChallenge(makePeriodChallenge(level)); setFeedback(null); };
-  return (
-    <GameShell icon={CircleDot} color="gold" skill="Period and angular speed" title="Period Predictor" headingId="period-game-heading" instructions="Given the angular speed, work out how long one full lap takes." stats={stats} difficulty={difficultyForStats(stats, override)} override={override} showDifficulty={false}>
-      <div className="fun-prompt">
-        Angular speed ω = <strong>{challenge.angularSpeed} rad/s</strong>, radius r = <strong>{challenge.radius} m</strong>.
-        <small>How long does one full revolution take? • {choiceCount} choices</small>
-      </div>
-      <div className="fun-play-grid">
-        <OrbitPreview radius={challenge.radius} />
-        <div className="fun-choice-stack">
-          {choices.map((choice) => <button key={choice} type="button" disabled={Boolean(feedback)} onClick={() => answer(choice)}>{choice} s</button>)}
-        </div>
-      </div>
-      {feedback && <FeedbackBanner feedback={feedback} onNext={next} />}
-    </GameShell>
-  );
-}
-
-const makeRadialChallenge = (level: number): OrbitChallenge => {
-  const { radius, angularSpeed } = randomCircularInputs(level);
-  return { radius, angularSpeed, answer: Number((angularSpeed ** 2 * radius).toFixed(2)) };
-};
-
-function RadialRacer({ stats, override, onResult }: ActivityProps) {
-  const level = levelFromDifficulty(difficultyForStats(stats, override));
-  const choiceCount = 3 + Math.floor(level / 2);
-  const [challenge, setChallenge] = useState(() => makeRadialChallenge(level));
-  const choices = useMemo(() => makeNumberChoices(challenge.answer, choiceCount), [challenge, choiceCount]);
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const answer = (choice: number) => {
-    if (feedback) return;
-    const correct = choice === challenge.answer;
-    onResult(correct);
-    setFeedback({
-      correct,
-      message: correct
-        ? `aᵣ = ω²r = ${formatPhysicsNumber(challenge.answer)} m/s², pointing toward the center.`
-        : `Use aᵣ = ω²r, always toward the center. The actual value is ${formatPhysicsNumber(challenge.answer)} m/s².`,
-    });
-  };
-  const next = () => { setChallenge(makeRadialChallenge(level)); setFeedback(null); };
-  return (
-    <GameShell icon={Gauge} color="coral" skill="Radial acceleration" title="Radial Racer" headingId="radial-game-heading" instructions="Given the radius and angular speed, calculate how hard the object is being pulled toward the center." stats={stats} difficulty={difficultyForStats(stats, override)} override={override} showDifficulty={false}>
-      <div className="fun-prompt">
-        Radius r = <strong>{challenge.radius} m</strong>, angular speed ω = <strong>{challenge.angularSpeed} rad/s</strong>.
-        <small>What is the radial (centripetal) acceleration? • {choiceCount} choices</small>
-      </div>
-      <div className="fun-play-grid">
-        <OrbitPreview radius={challenge.radius} />
-        <div className="fun-choice-stack">
-          {choices.map((choice) => <button key={choice} type="button" disabled={Boolean(feedback)} onClick={() => answer(choice)}>{choice} m/s²</button>)}
-        </div>
-      </div>
-      {feedback && <FeedbackBanner feedback={feedback} onNext={next} />}
-    </GameShell>
-  );
-}
-
-export function CircularMotionFunZone() {
-  const [activeGame, setActiveGame] = useState<GameId>('period');
-  const override = 'auto';
-  const { allStats, recordResult } = useFunZoneStats('physics-motion-lab-uniform-circular-motion-funzone-v1', gameIds);
-  const totalCorrect = Object.values(allStats).reduce((total, stats) => total + stats.correct, 0);
-  const totalAttempts = Object.values(allStats).reduce((total, stats) => total + stats.attempts, 0);
-  const activityProps = (id: GameId): ActivityProps => ({ stats: allStats[id], override, onResult: (correct: boolean) => recordResult(id, correct) });
-
-  return (
-    <div className="fun-zone-layout">
-      <FunZoneHero
-        eyebrow="Orbit Arcade • 2 games"
-        totalCorrect={totalCorrect}
-        totalAttempts={totalAttempts}
-        description="Apply v = ωr, T = 2π/ω, and aᵣ = ω²r under time pressure. Your scores are saved in this browser."
-        override={override}
-        onOverrideChange={() => {}}
-        showDifficulty={false}
-      />
-      <GameSelectorNav games={games} activeGame={activeGame} onSelect={setActiveGame} allStats={allStats} />
-      {activeGame === 'period' && <PeriodPredictor {...activityProps('period')} />}
-      {activeGame === 'radial' && <RadialRacer {...activityProps('radial')} />}
-    </div>
-  );
+export function CircularMotionFunZone({ active: visible = true }: { active?: boolean } = {}) {
+  const [active, setActive] = useState<CircularGameId>('satellite-orbit');
+  const [visited, setVisited] = useState<CircularGameId[]>(['satellite-orbit']);
+  const [completed, setCompleted] = useState(readCircularCompletion);
+  const [selectedPlanet, setSelectedPlanet] = useState<PlanetId>(() => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(orbitalPlanetKey) ?? '"mars"');
+      if (typeof saved === 'string' && saved !== 'earth' && Object.prototype.hasOwnProperty.call(planetImages, saved)) return saved as PlanetId;
+    } catch { /* Use Mars until the learner chooses another planet. */ }
+    return 'mars';
+  });
+  const [restarts, setRestarts] = useState<Partial<Record<CircularGameId, number>>>({});
+  useEffect(() => { writeProgress(circularCompletionKey, JSON.stringify(completed)); }, [completed]);
+  useEffect(() => { writeProgress(orbitalPlanetKey, JSON.stringify(selectedPlanet)); }, [selectedPlanet]);
+  const select = (id: CircularGameId) => { setActive(id); setVisited((current) => current.includes(id) ? current : [...current, id]); };
+  const stats = Object.fromEntries(circularGameIds.map((id) => [id, { correct: completed[id].length, attempts: completed[id].length, streak: 0 }])) as Record<CircularGameId, Stats>;
+  return <div className="fun-zone-layout rm-zone cm-zone">
+    <section className="fun-zone-hero"><div><p className="eyebrow">Circular motion arcade · 5 games</p><h2>Make circular motion work for you</h2>
+      <p>Build, calculate and experiment at your own pace. Each game has five different challenges; every successful challenge earns 20% completion. Replay and retry freely.</p>
+      <p>Completion is saved to your account in this browser. Restart resets controls while keeping earned progress. Switching away pauses playback.</p></div></section>
+    <GameSelectorNav games={games} activeGame={active} onSelect={select} allStats={stats} formatScore={(score) => `${score.correct * 20}%`} />
+    {visited.map((id) => {
+      const Game = components[id];
+      return <div key={id} hidden={active !== id}>
+        <div className="rm-run-bar cm-run-bar"><label>{games.find((game) => game.id === id)!.title} completion: <strong>{completed[id].length * 20}%</strong><progress max={5} value={completed[id].length} aria-label={`${games.find((game) => game.id === id)!.title} completion`} /></label>
+          <button type="button" onClick={() => setRestarts((current) => ({ ...current, [id]: (current[id] ?? 0) + 1 }))}>Restart</button></div>
+        {id === 'satellite-orbit'
+          ? <SatelliteOrbitGame key={restarts[id] ?? 0} completed={completed[id]} active={visible && active === id} selectedPlanet={selectedPlanet} onPlanetChange={setSelectedPlanet} onComplete={(challenge) => setCompleted((current) => completeCircularChallenge(current, id, challenge))} />
+          : <Game key={restarts[id] ?? 0} completed={completed[id]} active={visible && active === id} onComplete={(challenge) => setCompleted((current) => completeCircularChallenge(current, id, challenge))} />}
+      </div>;
+    })}
+  </div>;
 }

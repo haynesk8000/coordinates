@@ -43,7 +43,7 @@ export function ProgressDashboard({ userName }: { userName: string }) {
           </article>;
         })}
       </div>
-      <p className="history-note">Walkthroughs earn 100% when all steps are complete. Quizzes and games use correct answers or successful attempts divided by total attempts. Scores are rounded only for display. Your progress is saved to your account in this browser.</p>
+      <p className="history-note">Walkthroughs earn 100% when all steps are complete. Circular Motion games earn 20% for each distinct successful challenge. Quizzes and other games use correct answers or successful attempts divided by total attempts. Scores are rounded only for display. Your progress is saved to your account in this browser.</p>
     </section>
   );
 }

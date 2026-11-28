@@ -20,7 +20,7 @@ Do not change a tab's educational answers or physics without its tab agent and P
 
 ## Existing architecture
 
-**CURRENT:** My Progress is the sixth main tab. `src/progress` defines active scored activities and computes their percentages: quiz/game accuracy, binary walkthrough completion, unstarted 0%. Activities have equal topic weight; the five topics each contribute 20% overall. Removed activities are excluded. `storage.ts` immediately snapshots writes to the current user and emits live-update events. Authentication maintains an owner marker and restores per-user snapshots when switching accounts. These browser-local scores are not secure, centrally synchronized, or authoritative.
+**CURRENT:** My Progress is the sixth main tab. `src/progress` defines active scored activities and computes their percentages: quiz/non-circular game accuracy, Circular Motion games’ distinct challenge completion (five IDs at 20% each), binary walkthrough completion, unstarted 0%. Activities have equal topic weight; the five topics each contribute 20% overall. Removed activities are excluded. Orbital Challenge keeps its legacy `satellite-orbit` completion IDs; new awards require all earlier challenge IDs, while existing out-of-order legacy IDs are preserved. The chosen planet is persisted with the user’s other progress. `storage.ts` immediately snapshots writes to the current user and emits live-update events. Authentication maintains an owner marker and restores per-user snapshots when switching accounts. These browser-local scores are not secure, centrally synchronized, or authoritative.
 
 ## Future architecture and coordination
 

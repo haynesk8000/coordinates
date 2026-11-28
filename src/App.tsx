@@ -38,7 +38,7 @@ function App() {
     if (topicId === 'projectile-motion') return <ProjectileMotionModule />;
     if (topicId === 'motion-diagrams') return <MotionDiagramsModule />;
     if (topicId === 'relative-motion') return <RelativeMotionModule />;
-    return <CircularMotionModule />;
+    return <CircularMotionModule active={topic === 'uniform-circular-motion'} />;
   };
 
   return (
