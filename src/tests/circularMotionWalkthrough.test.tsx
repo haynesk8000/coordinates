@@ -99,12 +99,12 @@ describe('Uniform Circular Motion walkthrough entry settings', () => {
     expect(dialog().getByRole('button', { name: 'Next' })).toBeDisabled();
   });
 
-  it('retains an accessible Fun Zone with five activities', () => {
+  it('retains an accessible Fun Zone with only Orbital Challenge', () => {
     render(<CircularMotionModule />);
     const funTab = screen.getByRole('tab', { name: 'Fun Zone' });
     fireEvent.click(funTab);
     expect(funTab).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('heading', { name: 'Orbital Challenge' })).toBeVisible();
-    expect(within(screen.getByRole('navigation', { name: 'Fun Zone activities' })).getAllByRole('button')).toHaveLength(5);
+    expect(within(screen.getByRole('navigation', { name: 'Fun Zone activities' })).getAllByRole('button')).toHaveLength(1);
   });
 });

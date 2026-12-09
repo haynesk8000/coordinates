@@ -13,18 +13,15 @@ const openTopicFunZone = (topicName: string) => {
 describe('Fun Zone for every topic', () => {
   beforeEach(() => window.localStorage.clear());
 
-  it('provides five new Uniform Circular Motion games', () => {
+  it('keeps only Orbital Challenge in Uniform Circular Motion Fun Zone', () => {
     openTopicFunZone('Uniform Circular Motion');
 
     expect(screen.getByRole('tab', { name: 'Fun Zone' })).toHaveAttribute('aria-selected', 'true');
     const selector = screen.getByRole('navigation', { name: 'Fun Zone activities' });
-    expect(within(selector).getAllByRole('button')).toHaveLength(5);
-    for (const name of ['Orbital Challenge', 'Carnival Wheel Commander', 'Raceway Curve Master', 'Release to Rescue', 'Spin Lab Showdown']) {
-      fireEvent.click(within(selector).getByRole('button', { name: new RegExp(name) }));
-      expect(screen.getByRole('heading', { name })).toBeVisible();
-    }
-    expect(screen.queryByRole('heading', { name: 'Period Predictor' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Radial Racer' })).not.toBeInTheDocument();
+    expect(within(selector).getAllByRole('button')).toHaveLength(1);
+    expect(within(selector).getByRole('button', { name: /Orbital Challenge/ })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Orbital Challenge' })).toBeVisible();
+    expect(screen.queryByText(/Carnival Wheel Commander|Raceway Curve Master|Release to Rescue|Spin Lab Showdown|Period Predictor|Radial Racer/)).not.toBeInTheDocument();
   });
 
   it('provides the three remaining Relative Motion games', () => {

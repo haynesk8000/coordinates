@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { circularCompletionKey, completeCircularChallenge, readCircularCompletion, validChallengeIds } from '../progress/circularCompletion';
 import { readProgressScores } from '../progress/scoring';
@@ -6,8 +6,6 @@ import { CircularMotionFunZone } from '../components/funzone/CircularMotionFunZo
 
 // The game models have separate physics tests; here isolate completion ownership.
 vi.mock('../components/funzone/SatelliteOrbitGame', () => ({ SatelliteOrbitGame: ({ onComplete }: { onComplete: (id: number) => void }) => <><h3>Orbital Challenge</h3><button onClick={() => onComplete(0)}>Complete first satellite</button><button onClick={() => { for (let id = 0; id < 5; id++) onComplete(id); }}>Complete all satellites</button></> }));
-vi.mock('../components/funzone/CircularWheelRaceGames', () => ({ CarnivalWheelGame: () => <h3>Carnival Wheel Commander</h3>, RacewayCurveGame: () => <h3>Raceway Curve Master</h3> }));
-vi.mock('../components/funzone/CircularReleaseSpinGames', () => ({ ReleaseRescueGame: () => <h3>Release to Rescue</h3>, SpinLabGame: () => <h3>Spin Lab Showdown</h3> }));
 
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
 describe('distinct circular challenge completion', () => {
@@ -44,28 +42,25 @@ describe('distinct circular challenge completion', () => {
     expect(completeCircularChallenge(current, 'satellite-orbit', 4)).toBe(current);
   });
 
-  it('scores each game in discrete 20% steps with seven equally weighted circular activities', () => {
+  it('scores Orbital Challenge in discrete 20% steps with three equally weighted circular activities', () => {
     for (let count = 0; count <= 5; count++) {
       localStorage.setItem(circularCompletionKey, JSON.stringify({ 'satellite-orbit': Array.from({ length: count }, (_, id) => id) }));
       const scores = readProgressScores(localStorage);
       const circular = scores.topics.find(topic => topic.id === 'uniform-circular-motion')!;
-      expect(circular.activities).toHaveLength(7);
+      expect(circular.activities).toHaveLength(3);
       expect(circular.activities.find(activity => activity.id === 'satellite-orbit')!.percentage).toBe(count * 20);
-      expect(circular.percentage).toBeCloseTo(count * 20 / 7);
-      expect(scores.percentage).toBeCloseTo(count * 20 / 35);
+      expect(circular.percentage).toBeCloseTo(count * 20 / 3);
+      expect(scores.percentage).toBeCloseTo(count * 20 / 15);
     }
   });
 
-  it('persists once per challenge across duplicate events, game switching, restart and remount', () => {
+  it('persists once per challenge across duplicate events, restart and remount', () => {
     const view = render(<CircularMotionFunZone />);
     const first = () => screen.getByRole('button', { name: 'Complete first satellite' });
     const meter = () => screen.getByRole('progressbar', { name: 'Orbital Challenge completion' });
     fireEvent.click(first()); fireEvent.click(first());
     expect(meter()).toHaveValue(1);
     expect(readCircularCompletion()['satellite-orbit']).toEqual([0]);
-    const nav = within(screen.getByRole('navigation', { name: 'Fun Zone activities' }));
-    fireEvent.click(nav.getByRole('button', { name: /Spin Lab Showdown/ }));
-    fireEvent.click(nav.getByRole('button', { name: /Orbital Challenge/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
     fireEvent.click(first());
     expect(meter()).toHaveValue(1);

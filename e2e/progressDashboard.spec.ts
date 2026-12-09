@@ -52,8 +52,8 @@ for (const width of [1280, 320]) {
     await expect(panel.getByLabel('Projectile Motion score', { exact: true })).toHaveText('83.3%');
     await expect(panel.getByLabel('Relative Motion score', { exact: true })).toHaveText('30%');
     await expect(panel.getByLabel('Uniform Circular Motion score', { exact: true })).toHaveText('0%');
-    await expect(panel.locator('[data-topic="uniform-circular-motion"] [data-activity]')).toHaveCount(7);
-    await expect(panel.locator('[data-activity]')).toHaveCount(26);
+    await expect(panel.locator('[data-topic="uniform-circular-motion"] [data-activity]')).toHaveCount(3);
+    await expect(panel.locator('[data-activity]')).toHaveCount(22);
     await expect(panel.getByLabel('Catch That Truck! score', { exact: true })).toHaveText('100%');
     await expect(panel.getByText(/Sky Delivery|Space Docking Academy|Catch That Train|Period Predictor|Radial Racer/)).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

@@ -75,17 +75,17 @@ for (const width of [1280, 320]) {
     expect(earned).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     await panel.getByRole('tab', { name: 'Fun Zone', exact: true }).click();
     await expect(panel.getByRole('tab', { name: 'Fun Zone', exact: true })).toHaveAttribute('aria-selected', 'true');
-    await expect(panel.getByRole('navigation', { name: 'Fun Zone activities' }).getByRole('button')).toHaveCount(5);
+    await expect(panel.getByRole('navigation', { name: 'Fun Zone activities' }).getByRole('button')).toHaveCount(1);
     await expect(panel.getByText(/Period Predictor|Radial Racer/)).toHaveCount(0);
     expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).period.correct, retiredGamesKey)).toBe(20);
     await page.getByRole('tab', { name: 'My Progress', exact: true }).click();
     const progress = page.getByRole('tabpanel', { name: 'My Progress', exact: true });
     const circular = progress.locator('[data-topic="uniform-circular-motion"]');
-    await expect(circular.locator('[data-activity]')).toHaveCount(7);
+    await expect(circular.locator('[data-activity]')).toHaveCount(3);
     await expect(circular.getByLabel('Walkthrough score', { exact: true })).toHaveText('100%');
     await expect(circular.getByLabel('Quiz score', { exact: true })).toHaveText('50%');
-    await expect(circular.getByLabel('Uniform Circular Motion score', { exact: true })).toHaveText('21.4%');
-    await expect(progress.getByLabel('Overall score', { exact: true })).toHaveText('4.3%');
+    await expect(circular.getByLabel('Uniform Circular Motion score', { exact: true })).toHaveText('50%');
+    await expect(progress.getByLabel('Overall score', { exact: true })).toHaveText('10%');
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }

@@ -128,8 +128,8 @@ test('Orbital Challenge unlocks Earth then Mars, blocks impossible synchronous c
   await page.getByRole('tab', { name: 'My Progress', exact: true }).click();
   const progress = page.getByRole('tabpanel', { name: 'My Progress', exact: true });
   await expect(progress.getByLabel('Orbital Challenge score', { exact: true })).toHaveText('100%');
-  await expect(progress.getByLabel('Uniform Circular Motion score', { exact: true })).toHaveText('14.3%');
-  await expect(progress.getByLabel('Overall score', { exact: true })).toHaveText('2.9%');
+  await expect(progress.getByLabel('Uniform Circular Motion score', { exact: true })).toHaveText('33.3%');
+  await expect(progress.getByLabel('Overall score', { exact: true })).toHaveText('6.7%');
   await page.reload();
   await page.getByRole('button', { name: 'Login', exact: true }).click();
   await page.getByRole('tab', { name: 'My Progress', exact: true }).click();

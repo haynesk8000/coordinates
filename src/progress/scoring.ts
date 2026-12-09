@@ -50,10 +50,6 @@ export const progressActivities: Record<PhysicsTopic, readonly ScoredActivity[]>
   'uniform-circular-motion': [
     walkthrough('uniform-circular-motion'), quiz('uniform-circular-motion'),
     circularGame('satellite-orbit', 'Orbital Challenge'),
-    circularGame('carnival-wheel', 'Carnival Wheel Commander'),
-    circularGame('raceway-curve', 'Raceway Curve Master'),
-    circularGame('release-rescue', 'Release to Rescue'),
-    circularGame('spin-lab', 'Spin Lab Showdown'),
   ],
 };
 
